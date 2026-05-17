@@ -35,6 +35,15 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Reference',
+					items: [
+						{ slug: 'reference/cli' },
+						{ slug: 'reference/card-format' },
+						{ slug: 'reference/configuration' },
+						{ slug: 'reference/scheduling' },
+					],
+				},
+				{
 					label: 'Internals',
 					items: [{ slug: 'internals/design' }],
 				},

@@ -137,10 +137,11 @@ func NewCardCreateModel(deck DeckEntry, picker PickerModel) CardCreateModel {
 	return m
 }
 
-// newCardTextarea builds a textarea sized for the card form. Enter is reserved
-// for submitting the form, so newline insertion is rebound off Enter: Shift+Enter
-// is the intended key, with Alt+Enter as an equivalent that every terminal can
-// deliver (Bubble Tea v1 cannot decode a bare Shift+Enter).
+// newCardTextarea builds a textarea sized for the card form. Enter inserts a
+// line break — the natural textarea behaviour — and the form is submitted with
+// Ctrl+S instead. This also makes Shift+Enter work: a terminal delivers it as a
+// bare carriage return, which Bubble Tea v1 sees as plain Enter. Alt+Enter is
+// kept as an explicit newline alias.
 //
 // The width/height set here are generous defaults for the rare case where the
 // form is rendered before any WindowSizeMsg arrives; applySize replaces them
@@ -152,8 +153,8 @@ func newCardTextarea(placeholder string) textarea.Model {
 	ta.SetWidth(60)
 	ta.SetHeight(6)
 	ta.KeyMap.InsertNewline = key.NewBinding(
-		key.WithKeys("shift+enter", "alt+enter"),
-		key.WithHelp("shift+enter", "newline"),
+		key.WithKeys("enter", "alt+enter"),
+		key.WithHelp("enter", "newline"),
 	)
 	ta.Blur()
 	return ta
@@ -269,24 +270,22 @@ func (m CardCreateModel) updateBasicForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.focusIndex = (m.focusIndex - 1 + fieldCount) % fieldCount
 			return m, m.focusCurrent()
 		case "enter":
-			// Enter on a textinput advances to the next field (or submits if
-			// it is the last field); Enter on a textarea submits the form.
+			// Enter on a textinput advances to the next field. On a textarea
+			// it is intentionally left unhandled so it falls through to the
+			// textarea's InsertNewline binding and inserts a line break; the
+			// form is submitted with Ctrl+S. (A terminal delivers Shift+Enter
+			// as a bare carriage return, so this is the Shift+Enter path too.)
 			switch m.focusIndex {
 			case fieldName, fieldTags:
-				if m.focusIndex == fieldCount-1 {
-					return m.submit()
-				}
 				m.focusIndex++
 				return m, m.focusCurrent()
-			case fieldFront, fieldBack:
-				return m.submit()
 			}
 		}
 	}
 
-	// Anything not handled above is delegated to the focused field. Newline
-	// keys (shift+enter / alt+enter) fall through here so the textarea's
-	// rebound InsertNewline binding can insert a line break.
+	// Anything not handled above is delegated to the focused field. Enter on a
+	// textarea falls through here so the textarea's InsertNewline binding can
+	// insert a line break.
 	var cmd tea.Cmd
 	switch m.focusIndex {
 	case fieldName:
@@ -577,7 +576,7 @@ func (m CardCreateModel) View() string {
 	if m.status != "" {
 		fmt.Fprintf(&b, "%s\n", m.status)
 	}
-	b.WriteString("\nTab/Shift+Tab move · Enter submit · Ctrl+S save · Esc cancel")
+	b.WriteString("\nTab/Shift+Tab move · Enter next field / newline · Ctrl+S save · Esc cancel")
 	return b.String()
 }
 
