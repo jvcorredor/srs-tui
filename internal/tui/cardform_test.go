@@ -67,12 +67,42 @@ func typeText(t *testing.T, cc tui.CardCreateModel, s string) tui.CardCreateMode
 	return sendKey(t, cc, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)})
 }
 
-// fillBasicForm types name, front, and back into a freshly focused basic form,
-// using Tab to advance between fields.
-func fillBasicForm(t *testing.T, cc tui.CardCreateModel, name, front, back string) tui.CardCreateModel {
+// cardFiles returns the paths of every .md card file in deckDir.
+func cardFiles(t *testing.T, deckDir string) []string {
 	t.Helper()
-	cc = typeText(t, cc, name)
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
+	entries, err := os.ReadDir(deckDir)
+	if err != nil {
+		t.Fatalf("read deck dir %s: %v", deckDir, err)
+	}
+	var files []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".md") {
+			files = append(files, filepath.Join(deckDir, e.Name()))
+		}
+	}
+	return files
+}
+
+// readOneCard parses the single .md card file in deckDir, failing if there is
+// not exactly one. Cards are written under an automatic <id>.md filename, so
+// tests recover the card by reading the deck rather than guessing its name.
+func readOneCard(t *testing.T, deckDir string) (*card.Card, string) {
+	t.Helper()
+	files := cardFiles(t, deckDir)
+	if len(files) != 1 {
+		t.Fatalf("expected exactly one card file in %s, found %d", deckDir, len(files))
+	}
+	c, err := card.ParseFile(files[0])
+	if err != nil {
+		t.Fatalf("parse written card %s: %v", files[0], err)
+	}
+	return c, files[0]
+}
+
+// fillBasicForm types front and back into a freshly focused basic form, using
+// Tab to advance between fields. The form opens on Tags, which is left blank.
+func fillBasicForm(t *testing.T, cc tui.CardCreateModel, front, back string) tui.CardCreateModel {
+	t.Helper()
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
 	cc = typeText(t, cc, front)
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // front -> back
@@ -80,12 +110,10 @@ func fillBasicForm(t *testing.T, cc tui.CardCreateModel, name, front, back strin
 	return cc
 }
 
-// fillClozeForm types name and body into a freshly focused cloze form, using
-// Tab to advance between fields.
-func fillClozeForm(t *testing.T, cc tui.CardCreateModel, name, body string) tui.CardCreateModel {
+// fillClozeForm types a body into a freshly focused cloze form, using Tab to
+// advance from the (blank) Tags field to Body.
+func fillClozeForm(t *testing.T, cc tui.CardCreateModel, body string) tui.CardCreateModel {
 	t.Helper()
-	cc = typeText(t, cc, name)
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
 	cc = typeText(t, cc, body)
 	return cc
@@ -118,26 +146,46 @@ func TestTypeSelectEscReturnsToPicker(t *testing.T) {
 }
 
 // TestTypeSelectBOpensBasicForm verifies that 'b' opens the basic-card form
-// with Name, Tags, Front, and Back fields.
+// with Tags, Front, and Back fields — and no Name field.
 func TestTypeSelectBOpensBasicForm(t *testing.T) {
 	cc, _ := openBasicForm(t, "french")
 	view := cc.View()
-	for _, label := range []string{"Name:", "Tags:", "Front:", "Back:"} {
+	for _, label := range []string{"Tags:", "Front:", "Back:"} {
 		if !strings.Contains(view, label) {
 			t.Errorf("basic form should show %q field, got:\n%s", label, view)
 		}
 	}
+	if strings.Contains(view, "Name:") {
+		t.Errorf("basic form should have no Name field, got:\n%s", view)
+	}
 }
 
 // TestTypeSelectCOpensClozeForm verifies that 'c' opens the cloze-card form
-// with Name, Tags, and Body fields.
+// with Tags and Body fields — and no Name field.
 func TestTypeSelectCOpensClozeForm(t *testing.T) {
 	cc, _ := openClozeForm(t, "french")
 	view := cc.View()
-	for _, label := range []string{"Name:", "Tags:", "Body:"} {
+	for _, label := range []string{"Tags:", "Body:"} {
 		if !strings.Contains(view, label) {
 			t.Errorf("cloze form should show %q field, got:\n%s", label, view)
 		}
+	}
+	if strings.Contains(view, "Name:") {
+		t.Errorf("cloze form should have no Name field, got:\n%s", view)
+	}
+}
+
+// TestCardFormShowsNoSlugPreview verifies that neither form renders a
+// "→ <slug>.md" filename preview, since cards are saved under an automatic
+// <id>.md filename rather than a user-chosen name.
+func TestCardFormShowsNoSlugPreview(t *testing.T) {
+	basic, _ := openBasicForm(t, "french")
+	if strings.Contains(basic.View(), ".md") {
+		t.Errorf("basic form should show no filename preview, got:\n%s", basic.View())
+	}
+	cloze, _ := openClozeForm(t, "french")
+	if strings.Contains(cloze.View(), ".md") {
+		t.Errorf("cloze form should show no filename preview, got:\n%s", cloze.View())
 	}
 }
 
@@ -171,7 +219,7 @@ func TestCardFormEscRequestsPickerRefresh(t *testing.T) {
 
 // TestCardCreateQuitOnCtrlC verifies that Ctrl+C quits from the card
 // type-selection chooser and from the basic-card form regardless of which
-// of the four fields (Name, Tags, Front, Back) is focused.
+// of the three fields (Tags, Front, Back) is focused.
 func TestCardCreateQuitOnCtrlC(t *testing.T) {
 	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
 
@@ -184,7 +232,7 @@ func TestCardCreateQuitOnCtrlC(t *testing.T) {
 
 	t.Run("basic form, every field", func(t *testing.T) {
 		cc, _ := openBasicForm(t, "french")
-		for _, want := range []string{"name", "tags", "front", "back"} {
+		for _, want := range []string{"tags", "front", "back"} {
 			if got := cc.FocusedField(); got != want {
 				t.Fatalf("expected focus on %q, got %q", want, got)
 			}
@@ -196,21 +244,14 @@ func TestCardCreateQuitOnCtrlC(t *testing.T) {
 	})
 }
 
-// TestCardFormSlugPreview verifies that the slug preview line updates below
-// the Name field as the user types.
-func TestCardFormSlugPreview(t *testing.T) {
-	cc, _ := openBasicForm(t, "french")
-	cc = typeText(t, cc, "My New Card")
-	if !strings.Contains(cc.View(), "→ my-new-card.md") {
-		t.Errorf("slug preview should show the slugified filename, got:\n%s", cc.View())
-	}
-}
-
 // TestCardFormTabAdvancesFocus verifies that Tab cycles focus forward through
 // the form fields and wraps around.
 func TestCardFormTabAdvancesFocus(t *testing.T) {
 	cc, _ := openBasicForm(t, "french")
-	want := []string{"tags", "front", "back", "name"}
+	if cc.FocusedField() != "tags" {
+		t.Fatalf("initial focus = %q, want tags", cc.FocusedField())
+	}
+	want := []string{"front", "back", "tags"}
 	for i, w := range want {
 		cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab})
 		if got := cc.FocusedField(); got != w {
@@ -223,12 +264,12 @@ func TestCardFormTabAdvancesFocus(t *testing.T) {
 // backward through the form fields.
 func TestCardFormShiftTabReversesFocus(t *testing.T) {
 	cc, _ := openBasicForm(t, "french")
-	if cc.FocusedField() != "name" {
-		t.Fatalf("initial focus = %q, want name", cc.FocusedField())
+	if cc.FocusedField() != "tags" {
+		t.Fatalf("initial focus = %q, want tags", cc.FocusedField())
 	}
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyShiftTab})
 	if got := cc.FocusedField(); got != "back" {
-		t.Errorf("Shift+Tab from name should wrap to back, got %q", got)
+		t.Errorf("Shift+Tab from tags should wrap to back, got %q", got)
 	}
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyShiftTab})
 	if got := cc.FocusedField(); got != "front" {
@@ -236,13 +277,13 @@ func TestCardFormShiftTabReversesFocus(t *testing.T) {
 	}
 }
 
-// TestCardFormEnterAdvancesFromTextinput verifies that Enter on a textinput
-// advances focus to the next field.
+// TestCardFormEnterAdvancesFromTextinput verifies that Enter on the Tags
+// textinput advances focus to the next field.
 func TestCardFormEnterAdvancesFromTextinput(t *testing.T) {
 	cc, _ := openBasicForm(t, "french")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
-	if got := cc.FocusedField(); got != "tags" {
-		t.Errorf("Enter on Name should advance to tags, got %q", got)
+	if got := cc.FocusedField(); got != "front" {
+		t.Errorf("Enter on Tags should advance to front, got %q", got)
 	}
 }
 
@@ -250,14 +291,14 @@ func TestCardFormEnterAdvancesFromTextinput(t *testing.T) {
 // even when focus is on the first field.
 func TestCardFormCtrlSSubmitsFromAnyField(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = fillBasicForm(t, cc, "Bonjour", "hello", "hi")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // back -> name
-	if cc.FocusedField() != "name" {
-		t.Fatalf("focus should be on name, got %q", cc.FocusedField())
+	cc = fillBasicForm(t, cc, "hello", "hi")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // back -> tags
+	if cc.FocusedField() != "tags" {
+		t.Fatalf("focus should be on tags, got %q", cc.FocusedField())
 	}
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-	if _, err := os.Stat(filepath.Join(deckPath, "bonjour.md")); err != nil {
-		t.Errorf("Ctrl+S should have written the card file: %v", err)
+	if files := cardFiles(t, deckPath); len(files) != 1 {
+		t.Errorf("Ctrl+S should have written one card file, found %d", len(files))
 	}
 }
 
@@ -266,13 +307,13 @@ func TestCardFormCtrlSSubmitsFromAnyField(t *testing.T) {
 // the form open and unwritten.
 func TestCardFormEnterOnTextareaInsertsNewline(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = fillBasicForm(t, cc, "Merci", "thanks", "thank you")
+	cc = fillBasicForm(t, cc, "thanks", "thank you")
 	if cc.FocusedField() != "back" {
 		t.Fatalf("focus should be on back textarea, got %q", cc.FocusedField())
 	}
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
-	if _, err := os.Stat(filepath.Join(deckPath, "merci.md")); err == nil {
-		t.Error("Enter on the Back textarea should not submit the form")
+	if files := cardFiles(t, deckPath); len(files) != 0 {
+		t.Errorf("Enter on the Back textarea should not submit the form, found %d files", len(files))
 	}
 	if cc.FocusedField() != "back" {
 		t.Errorf("Enter on a textarea should keep focus on it, got %q", cc.FocusedField())
@@ -280,10 +321,7 @@ func TestCardFormEnterOnTextareaInsertsNewline(t *testing.T) {
 	cc = typeText(t, cc, "line two")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "merci.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, _ := readOneCard(t, deckPath)
 	if !strings.Contains(c.Back, "thank you\nline two") {
 		t.Errorf("Enter should have produced a two-line back, got %q", c.Back)
 	}
@@ -295,8 +333,6 @@ func TestCardFormEnterOnTextareaInsertsNewline(t *testing.T) {
 // exactly the Shift+Enter path.
 func TestCardFormShiftEnterInsertsNewline(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = typeText(t, cc, "Multi")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
 	cc = typeText(t, cc, "line one")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter}) // Shift+Enter -> newline
@@ -305,10 +341,7 @@ func TestCardFormShiftEnterInsertsNewline(t *testing.T) {
 	cc = typeText(t, cc, "answer")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "multi.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, _ := readOneCard(t, deckPath)
 	if !strings.Contains(c.Front, "line one\nline two") {
 		t.Errorf("newline key should have produced a two-line front, got %q", c.Front)
 	}
@@ -318,8 +351,6 @@ func TestCardFormShiftEnterInsertsNewline(t *testing.T) {
 // newline alias — also inserts a line break in a textarea.
 func TestCardFormAltEnterInsertsNewline(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = typeText(t, cc, "Alt")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
 	cc = typeText(t, cc, "line one")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter, Alt: true}) // newline
@@ -328,40 +359,17 @@ func TestCardFormAltEnterInsertsNewline(t *testing.T) {
 	cc = typeText(t, cc, "answer")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "alt.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, _ := readOneCard(t, deckPath)
 	if !strings.Contains(c.Front, "line one\nline two") {
 		t.Errorf("Alt+Enter should have produced a two-line front, got %q", c.Front)
 	}
 }
 
-// TestCardFormBlankNameShowsError verifies that submitting with an empty name
-// shows an inline error and writes nothing.
-func TestCardFormBlankNameShowsError(t *testing.T) {
-	cc, deckPath := openBasicForm(t, "french")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
-	cc = typeText(t, cc, "front text")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // front -> back
-	cc = typeText(t, cc, "back text")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-
-	if !strings.Contains(cc.View(), "name is required") {
-		t.Errorf("blank name should show an inline error, got:\n%s", cc.View())
-	}
-	entries, _ := os.ReadDir(deckPath)
-	if len(entries) != 0 {
-		t.Errorf("no card file should be written on a validation failure, found %d", len(entries))
-	}
-}
-
-// TestCardFormBlankContentShowsError verifies that empty Front and Back show
-// inline errors below their respective fields.
+// TestCardFormBlankContentShowsError verifies that submitting with empty Front
+// and Back shows inline errors below their respective fields and writes
+// nothing.
 func TestCardFormBlankContentShowsError(t *testing.T) {
-	cc, _ := openBasicForm(t, "french")
-	cc = typeText(t, cc, "Named")
+	cc, deckPath := openBasicForm(t, "french")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
 	view := cc.View()
@@ -371,45 +379,28 @@ func TestCardFormBlankContentShowsError(t *testing.T) {
 	if !strings.Contains(view, "back is required") {
 		t.Errorf("blank back should show an inline error, got:\n%s", view)
 	}
-}
-
-// TestCardFormDuplicateRejected verifies that submitting a name whose
-// slugified filename already exists shows an inline error.
-func TestCardFormDuplicateRejected(t *testing.T) {
-	cc, deckPath := openBasicForm(t, "french")
-	existing := filepath.Join(deckPath, "salut.md")
-	if err := os.WriteFile(existing, []byte("original\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	cc = fillBasicForm(t, cc, "Salut", "hello", "hi")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-
-	if !strings.Contains(cc.View(), "already exists") {
-		t.Errorf("duplicate filename should show an inline error, got:\n%s", cc.View())
-	}
-	data, _ := os.ReadFile(existing)
-	if string(data) != "original\n" {
-		t.Errorf("duplicate submit must not overwrite the existing card, got %q", data)
+	if files := cardFiles(t, deckPath); len(files) != 0 {
+		t.Errorf("no card file should be written on a validation failure, found %d", len(files))
 	}
 }
 
 // TestCardFormSuccessWritesCardAndResets verifies that a successful submit
-// writes a well-formed card file and resets the form for the next card.
+// writes a well-formed card file under an automatic <id>.md filename and
+// resets the form for the next card.
 func TestCardFormSuccessWritesCardAndResets(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = fillBasicForm(t, cc, "Capital of France", "What is the capital of France?", "Paris")
+	cc = fillBasicForm(t, cc, "What is the capital of France?", "Paris")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "capital-of-france.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, path := readOneCard(t, deckPath)
 	if c.Type != card.Basic {
 		t.Errorf("written card type = %q, want basic", c.Type)
 	}
 	if c.ID == "" {
 		t.Error("written card should have an auto-generated id")
+	}
+	if base := strings.TrimSuffix(filepath.Base(path), ".md"); base != c.ID {
+		t.Errorf("card filename %q should match the card id %q", base, c.ID)
 	}
 	if strings.TrimSpace(c.Front) != "What is the capital of France?" {
 		t.Errorf("written front = %q", c.Front)
@@ -419,13 +410,13 @@ func TestCardFormSuccessWritesCardAndResets(t *testing.T) {
 	}
 
 	view := cc.View()
-	if !strings.Contains(view, "Created capital-of-france.md") {
+	if !strings.Contains(view, "Card created") {
 		t.Errorf("form should confirm the created card, got:\n%s", view)
 	}
-	if cc.FocusedField() != "name" {
-		t.Errorf("after submit, focus should reset to name, got %q", cc.FocusedField())
+	if cc.FocusedField() != "tags" {
+		t.Errorf("after submit, focus should reset to tags, got %q", cc.FocusedField())
 	}
-	if strings.Contains(view, "→ capital-of-france.md") {
+	if strings.Contains(view, "What is the capital of France?") {
 		t.Errorf("form fields should be blank after submit, got:\n%s", view)
 	}
 }
@@ -434,8 +425,6 @@ func TestCardFormSuccessWritesCardAndResets(t *testing.T) {
 // trimmed and split into the card's tag list.
 func TestCardFormParsesTags(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = typeText(t, cc, "Tagged")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = typeText(t, cc, "vocab,  greetings , ")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
 	cc = typeText(t, cc, "front")
@@ -443,10 +432,7 @@ func TestCardFormParsesTags(t *testing.T) {
 	cc = typeText(t, cc, "back")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "tagged.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, _ := readOneCard(t, deckPath)
 	want := []string{"vocab", "greetings"}
 	if len(c.Tags) != len(want) || c.Tags[0] != want[0] || c.Tags[1] != want[1] {
 		t.Errorf("parsed tags = %v, want %v", c.Tags, want)
@@ -457,15 +443,13 @@ func TestCardFormParsesTags(t *testing.T) {
 // the user can create several cards in a row.
 func TestCardFormCreationLoop(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
-	cc = fillBasicForm(t, cc, "First", "f1", "b1")
+	cc = fillBasicForm(t, cc, "f1", "b1")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-	cc = fillBasicForm(t, cc, "Second", "f2", "b2")
+	cc = fillBasicForm(t, cc, "f2", "b2")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	for _, name := range []string{"first.md", "second.md"} {
-		if _, err := os.Stat(filepath.Join(deckPath, name)); err != nil {
-			t.Errorf("creation loop should have written %s: %v", name, err)
-		}
+	if files := cardFiles(t, deckPath); len(files) != 2 {
+		t.Errorf("creation loop should have written two cards, found %d", len(files))
 	}
 }
 
@@ -489,13 +473,13 @@ func TestClozeFormShowsSyntaxHint(t *testing.T) {
 }
 
 // TestClozeFormTabAdvancesFocus verifies that Tab cycles focus forward through
-// the cloze form's three fields and wraps around.
+// the cloze form's two fields and wraps around.
 func TestClozeFormTabAdvancesFocus(t *testing.T) {
 	cc, _ := openClozeForm(t, "french")
-	if cc.FocusedField() != "name" {
-		t.Fatalf("initial focus = %q, want name", cc.FocusedField())
+	if cc.FocusedField() != "tags" {
+		t.Fatalf("initial focus = %q, want tags", cc.FocusedField())
 	}
-	want := []string{"tags", "body", "name"}
+	want := []string{"body", "tags"}
 	for i, w := range want {
 		cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab})
 		if got := cc.FocusedField(); got != w {
@@ -510,7 +494,7 @@ func TestClozeFormShiftTabReversesFocus(t *testing.T) {
 	cc, _ := openClozeForm(t, "french")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyShiftTab})
 	if got := cc.FocusedField(); got != "body" {
-		t.Errorf("Shift+Tab from name should wrap to body, got %q", got)
+		t.Errorf("Shift+Tab from tags should wrap to body, got %q", got)
 	}
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyShiftTab})
 	if got := cc.FocusedField(); got != "tags" {
@@ -518,13 +502,13 @@ func TestClozeFormShiftTabReversesFocus(t *testing.T) {
 	}
 }
 
-// TestClozeFormEnterAdvancesFromTextinput verifies that Enter on the Name
+// TestClozeFormEnterAdvancesFromTextinput verifies that Enter on the Tags
 // textinput advances focus to the next field.
 func TestClozeFormEnterAdvancesFromTextinput(t *testing.T) {
 	cc, _ := openClozeForm(t, "french")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
-	if got := cc.FocusedField(); got != "tags" {
-		t.Errorf("Enter on Name should advance to tags, got %q", got)
+	if got := cc.FocusedField(); got != "body" {
+		t.Errorf("Enter on Tags should advance to body, got %q", got)
 	}
 }
 
@@ -532,13 +516,13 @@ func TestClozeFormEnterAdvancesFromTextinput(t *testing.T) {
 // Body textarea submits the form.
 func TestClozeFormEnterOnBodySubmits(t *testing.T) {
 	cc, deckPath := openClozeForm(t, "french")
-	cc = fillClozeForm(t, cc, "Merci", "Say {{c1::merci}} for thanks")
+	cc = fillClozeForm(t, cc, "Say {{c1::merci}} for thanks")
 	if cc.FocusedField() != "body" {
 		t.Fatalf("focus should be on body textarea, got %q", cc.FocusedField())
 	}
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
-	if _, err := os.Stat(filepath.Join(deckPath, "merci.md")); err != nil {
-		t.Errorf("Enter on the Body textarea should have written the card: %v", err)
+	if files := cardFiles(t, deckPath); len(files) != 1 {
+		t.Errorf("Enter on the Body textarea should have written one card, found %d", len(files))
 	}
 }
 
@@ -546,14 +530,14 @@ func TestClozeFormEnterOnBodySubmits(t *testing.T) {
 // form even when focus is on the first field.
 func TestClozeFormCtrlSSubmitsFromAnyField(t *testing.T) {
 	cc, deckPath := openClozeForm(t, "french")
-	cc = fillClozeForm(t, cc, "Bonjour", "{{c1::Bonjour}} means hello")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // body -> name
-	if cc.FocusedField() != "name" {
-		t.Fatalf("focus should be on name, got %q", cc.FocusedField())
+	cc = fillClozeForm(t, cc, "{{c1::Bonjour}} means hello")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // body -> tags
+	if cc.FocusedField() != "tags" {
+		t.Fatalf("focus should be on tags, got %q", cc.FocusedField())
 	}
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-	if _, err := os.Stat(filepath.Join(deckPath, "bonjour.md")); err != nil {
-		t.Errorf("Ctrl+S should have written the card file: %v", err)
+	if files := cardFiles(t, deckPath); len(files) != 1 {
+		t.Errorf("Ctrl+S should have written one card file, found %d", len(files))
 	}
 }
 
@@ -562,92 +546,51 @@ func TestClozeFormCtrlSSubmitsFromAnyField(t *testing.T) {
 // form, Alt+Enter exercises the rebound InsertNewline path.
 func TestClozeFormShiftEnterInsertsNewline(t *testing.T) {
 	cc, deckPath := openClozeForm(t, "french")
-	cc = typeText(t, cc, "Multi")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
 	cc = typeText(t, cc, "line {{c1::one}}")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter, Alt: true}) // newline
 	cc = typeText(t, cc, "line two")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "multi.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, _ := readOneCard(t, deckPath)
 	if !strings.Contains(c.Body, "line {{c1::one}}\nline two") {
 		t.Errorf("newline key should have produced a two-line body, got %q", c.Body)
 	}
 }
 
-// TestClozeFormBlankNameShowsError verifies that submitting with an empty name
-// shows an inline error and writes nothing.
-func TestClozeFormBlankNameShowsError(t *testing.T) {
-	cc, deckPath := openClozeForm(t, "french")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
-	cc = typeText(t, cc, "{{c1::body}} text")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-
-	if !strings.Contains(cc.View(), "name is required") {
-		t.Errorf("blank name should show an inline error, got:\n%s", cc.View())
-	}
-	entries, _ := os.ReadDir(deckPath)
-	if len(entries) != 0 {
-		t.Errorf("no card file should be written on a validation failure, found %d", len(entries))
-	}
-}
-
 // TestClozeFormBlankBodyShowsError verifies that an empty Body shows an inline
-// error below the field.
+// error below the field and writes nothing.
 func TestClozeFormBlankBodyShowsError(t *testing.T) {
-	cc, _ := openClozeForm(t, "french")
-	cc = typeText(t, cc, "Named")
+	cc, deckPath := openClozeForm(t, "french")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
 	if !strings.Contains(cc.View(), "body is required") {
 		t.Errorf("blank body should show an inline error, got:\n%s", cc.View())
 	}
-}
-
-// TestClozeFormDuplicateRejected verifies that submitting a name whose
-// slugified filename already exists shows an inline error.
-func TestClozeFormDuplicateRejected(t *testing.T) {
-	cc, deckPath := openClozeForm(t, "french")
-	existing := filepath.Join(deckPath, "salut.md")
-	if err := os.WriteFile(existing, []byte("original\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	cc = fillClozeForm(t, cc, "Salut", "{{c1::Salut}} is a greeting")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-
-	if !strings.Contains(cc.View(), "already exists") {
-		t.Errorf("duplicate filename should show an inline error, got:\n%s", cc.View())
-	}
-	data, _ := os.ReadFile(existing)
-	if string(data) != "original\n" {
-		t.Errorf("duplicate submit must not overwrite the existing card, got %q", data)
+	if files := cardFiles(t, deckPath); len(files) != 0 {
+		t.Errorf("no card file should be written on a validation failure, found %d", len(files))
 	}
 }
 
 // TestClozeFormSuccessWritesCardAndResets verifies that a successful submit
-// writes a well-formed cloze card file and resets the form for the next card.
+// writes a well-formed cloze card file under an automatic <id>.md filename and
+// resets the form for the next card.
 func TestClozeFormSuccessWritesCardAndResets(t *testing.T) {
 	cc, deckPath := openClozeForm(t, "french")
-	cc = fillClozeForm(t, cc, "Capital of France", "The capital of France is {{c1::Paris}}")
+	cc = fillClozeForm(t, cc, "Mitochondria are the {{c1::powerhouse}} of the cell")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "capital-of-france.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, path := readOneCard(t, deckPath)
 	if c.Type != card.Cloze {
 		t.Errorf("written card type = %q, want cloze", c.Type)
 	}
 	if c.ID == "" {
 		t.Error("written card should have an auto-generated id")
 	}
-	if strings.TrimSpace(c.Body) != "The capital of France is {{c1::Paris}}" {
+	if base := strings.TrimSuffix(filepath.Base(path), ".md"); base != c.ID {
+		t.Errorf("card filename %q should match the card id %q", base, c.ID)
+	}
+	if strings.TrimSpace(c.Body) != "Mitochondria are the {{c1::powerhouse}} of the cell" {
 		t.Errorf("written body = %q", c.Body)
 	}
 	if strings.TrimSpace(c.Front) != "" || strings.TrimSpace(c.Back) != "" {
@@ -655,13 +598,13 @@ func TestClozeFormSuccessWritesCardAndResets(t *testing.T) {
 	}
 
 	view := cc.View()
-	if !strings.Contains(view, "Created capital-of-france.md") {
+	if !strings.Contains(view, "Card created") {
 		t.Errorf("form should confirm the created card, got:\n%s", view)
 	}
-	if cc.FocusedField() != "name" {
-		t.Errorf("after submit, focus should reset to name, got %q", cc.FocusedField())
+	if cc.FocusedField() != "tags" {
+		t.Errorf("after submit, focus should reset to tags, got %q", cc.FocusedField())
 	}
-	if strings.Contains(view, "→ capital-of-france.md") {
+	if strings.Contains(view, "powerhouse") {
 		t.Errorf("form fields should be blank after submit, got:\n%s", view)
 	}
 }
@@ -670,17 +613,12 @@ func TestClozeFormSuccessWritesCardAndResets(t *testing.T) {
 // trimmed and split into the cloze card's tag list.
 func TestClozeFormParsesTags(t *testing.T) {
 	cc, deckPath := openClozeForm(t, "french")
-	cc = typeText(t, cc, "Tagged")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = typeText(t, cc, "vocab,  greetings , ")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
 	cc = typeText(t, cc, "{{c1::Bonjour}}")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	c, err := card.ParseFile(filepath.Join(deckPath, "tagged.md"))
-	if err != nil {
-		t.Fatalf("parse written card: %v", err)
-	}
+	c, _ := readOneCard(t, deckPath)
 	want := []string{"vocab", "greetings"}
 	if len(c.Tags) != len(want) || c.Tags[0] != want[0] || c.Tags[1] != want[1] {
 		t.Errorf("parsed tags = %v, want %v", c.Tags, want)
@@ -691,15 +629,13 @@ func TestClozeFormParsesTags(t *testing.T) {
 // submit so the user can create several cards in a row.
 func TestClozeFormCreationLoop(t *testing.T) {
 	cc, deckPath := openClozeForm(t, "french")
-	cc = fillClozeForm(t, cc, "First", "{{c1::f1}}")
+	cc = fillClozeForm(t, cc, "{{c1::f1}}")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
-	cc = fillClozeForm(t, cc, "Second", "{{c1::f2}}")
+	cc = fillClozeForm(t, cc, "{{c1::f2}}")
 	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
 
-	for _, name := range []string{"first.md", "second.md"} {
-		if _, err := os.Stat(filepath.Join(deckPath, name)); err != nil {
-			t.Errorf("creation loop should have written %s: %v", name, err)
-		}
+	if files := cardFiles(t, deckPath); len(files) != 2 {
+		t.Errorf("creation loop should have written two cards, found %d", len(files))
 	}
 }
 
