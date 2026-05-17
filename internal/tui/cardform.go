@@ -2,18 +2,14 @@ package tui
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jvcorredor/srs-tui/internal/card"
-	"github.com/jvcorredor/srs-tui/internal/slug"
-	"github.com/jvcorredor/srs-tui/internal/store"
+	"github.com/jvcorredor/srs-tui/internal/cardcreate"
 )
 
 // cardPhase tracks which screen of the card-creation flow is showing.
@@ -28,54 +24,53 @@ const (
 	phaseClozeForm
 )
 
-// Basic-form field indices, in Tab order.
+// Basic-form field indices, in Tab order. Cards are no longer named, so the
+// form opens straight on Tags.
 const (
-	fieldName = iota
-	fieldTags
+	fieldTags = iota
 	fieldFront
 	fieldBack
 	fieldCount
 )
 
-// Cloze-form field indices, in Tab order. Name and Tags mirror the basic
-// fieldName and fieldTags slots; Body replaces the Front/Back pair.
+// Cloze-form field indices, in Tab order. Tags mirrors the basic fieldTags
+// slot; Body replaces the Front/Back pair.
 const (
-	clozeFieldName = iota
-	clozeFieldTags
+	clozeFieldTags = iota
 	clozeFieldBody
 	clozeFieldCount
 )
 
 // CardCreateModel is a Bubble Tea model that drives card creation for a single
 // deck. It opens on a type-selection screen; choosing "basic" reveals a
-// field-based form (Name, Tags, Front, Back) and choosing "cloze" reveals a
-// field-based form (Name, Tags, Body). Either form writes one card file per
+// field-based form (Tags, Front, Back) and choosing "cloze" reveals a
+// field-based form (Tags, Body). Either form writes one card file per
 // submission and resets, keeping the user in a creation loop until they press
 // Esc to return to the picker.
+//
+// Cards are not named: submitting routes through the cardcreate service, which
+// writes the card under an automatic <id>.md filename.
 type CardCreateModel struct {
 	deck   DeckEntry
 	picker PickerModel
 	phase  cardPhase
 
-	nameInput  textinput.Model
 	tagsInput  textinput.Model
 	frontArea  textarea.Model
 	backArea   textarea.Model
 	bodyArea   textarea.Model
 	focusIndex int
 
-	nameErr  string
-	frontErr string
-	backErr  string
-	bodyErr  string
-	status   string
+	frontErr  string
+	backErr   string
+	bodyErr   string
+	submitErr string
+	status    string
 
 	// width and height hold the last terminal size seen via WindowSizeMsg.
 	// They are zero until the first such message arrives.
 	width  int
 	height int
-
-	now func() time.Time
 }
 
 // Text-area sizing bounds. The Front/Back/Body areas grow with the terminal
@@ -94,7 +89,7 @@ const (
 	// left over can be handed to the text areas.
 	formVChrome = 18
 
-	// promptWidth is the column width of the Name/Tags input prompts; it is
+	// promptWidth is the column width of the Tags input prompt; it is
 	// reserved out of the input width so the prompt and field together fit.
 	promptWidth = 8
 	// minInputWidth keeps the single-line inputs usable on a narrow terminal.
@@ -105,10 +100,6 @@ const (
 // to return to when the user presses Esc; it is captured by value so the
 // picker's list state (cursor, entries) is preserved across the round trip.
 func NewCardCreateModel(deck DeckEntry, picker PickerModel) CardCreateModel {
-	name := textinput.New()
-	name.Prompt = "Name:   "
-	name.Placeholder = "card name"
-
 	tags := textinput.New()
 	tags.Prompt = "Tags:   "
 	tags.Placeholder = "comma, separated (optional)"
@@ -121,12 +112,10 @@ func NewCardCreateModel(deck DeckEntry, picker PickerModel) CardCreateModel {
 		deck:      deck,
 		picker:    picker,
 		phase:     phaseTypeSelect,
-		nameInput: name,
 		tagsInput: tags,
 		frontArea: front,
 		backArea:  back,
 		bodyArea:  body,
-		now:       time.Now,
 	}
 	// Adopt the terminal size the picker has already seen so the form opens
 	// at the right size, not just after the next resize. The picker captures
@@ -202,7 +191,6 @@ func (m *CardCreateModel) applySize(width, height int) {
 	m.bodyArea.SetHeight(clozeH)
 
 	inputWidth := clampInt(taWidth-promptWidth, minInputWidth, taWidth)
-	m.nameInput.Width = inputWidth
 	m.tagsInput.Width = inputWidth
 }
 
@@ -243,12 +231,12 @@ func (m CardCreateModel) updateTypeSelect(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.picker, requestRefresh
 	case "b":
 		m.phase = phaseBasicForm
-		m.focusIndex = fieldName
+		m.focusIndex = fieldTags
 		cmd := m.focusCurrent()
 		return m, cmd
 	case "c":
 		m.phase = phaseClozeForm
-		m.focusIndex = clozeFieldName
+		m.focusIndex = clozeFieldTags
 		cmd := m.focusCurrent()
 		return m, cmd
 	}
@@ -270,13 +258,13 @@ func (m CardCreateModel) updateBasicForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.focusIndex = (m.focusIndex - 1 + fieldCount) % fieldCount
 			return m, m.focusCurrent()
 		case "enter":
-			// Enter on a textinput advances to the next field. On a textarea
-			// it is intentionally left unhandled so it falls through to the
-			// textarea's InsertNewline binding and inserts a line break; the
-			// form is submitted with Ctrl+S. (A terminal delivers Shift+Enter
-			// as a bare carriage return, so this is the Shift+Enter path too.)
-			switch m.focusIndex {
-			case fieldName, fieldTags:
+			// Enter on the Tags textinput advances to the next field. On a
+			// textarea it is intentionally left unhandled so it falls through
+			// to the textarea's InsertNewline binding and inserts a line
+			// break; the form is submitted with Ctrl+S. (A terminal delivers
+			// Shift+Enter as a bare carriage return, so this is the
+			// Shift+Enter path too.)
+			if m.focusIndex == fieldTags {
 				m.focusIndex++
 				return m, m.focusCurrent()
 			}
@@ -288,8 +276,6 @@ func (m CardCreateModel) updateBasicForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// insert a line break.
 	var cmd tea.Cmd
 	switch m.focusIndex {
-	case fieldName:
-		m.nameInput, cmd = m.nameInput.Update(msg)
 	case fieldTags:
 		m.tagsInput, cmd = m.tagsInput.Update(msg)
 	case fieldFront:
@@ -301,8 +287,7 @@ func (m CardCreateModel) updateBasicForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // updateClozeForm handles input while the cloze-card form is showing. It
-// mirrors updateBasicForm but drives three fields (Name, Tags, Body) instead
-// of four.
+// mirrors updateBasicForm but drives two fields (Tags, Body) instead of three.
 func (m CardCreateModel) updateClozeForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if k, ok := msg.(tea.KeyMsg); ok {
 		switch k.String() {
@@ -317,10 +302,10 @@ func (m CardCreateModel) updateClozeForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.focusIndex = (m.focusIndex - 1 + clozeFieldCount) % clozeFieldCount
 			return m, m.focusCurrent()
 		case "enter":
-			// Enter on a textinput advances to the next field; Enter on the
-			// Body textarea submits the form.
+			// Enter on the Tags textinput advances to the next field; Enter on
+			// the Body textarea submits the form.
 			switch m.focusIndex {
-			case clozeFieldName, clozeFieldTags:
+			case clozeFieldTags:
 				m.focusIndex++
 				return m, m.focusCurrent()
 			case clozeFieldBody:
@@ -334,8 +319,6 @@ func (m CardCreateModel) updateClozeForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// rebound InsertNewline binding can insert a line break.
 	var cmd tea.Cmd
 	switch m.focusIndex {
-	case clozeFieldName:
-		m.nameInput, cmd = m.nameInput.Update(msg)
 	case clozeFieldTags:
 		m.tagsInput, cmd = m.tagsInput.Update(msg)
 	case clozeFieldBody:
@@ -348,15 +331,12 @@ func (m CardCreateModel) updateClozeForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 // the focus command (cursor blink) for that field. The field set depends on
 // the active form phase.
 func (m *CardCreateModel) focusCurrent() tea.Cmd {
-	m.nameInput.Blur()
 	m.tagsInput.Blur()
 	m.frontArea.Blur()
 	m.backArea.Blur()
 	m.bodyArea.Blur()
 	if m.phase == phaseClozeForm {
 		switch m.focusIndex {
-		case clozeFieldName:
-			return m.nameInput.Focus()
 		case clozeFieldTags:
 			return m.tagsInput.Focus()
 		case clozeFieldBody:
@@ -365,8 +345,6 @@ func (m *CardCreateModel) focusCurrent() tea.Cmd {
 		return nil
 	}
 	switch m.focusIndex {
-	case fieldName:
-		return m.nameInput.Focus()
 	case fieldTags:
 		return m.tagsInput.Focus()
 	case fieldFront:
@@ -379,52 +357,39 @@ func (m *CardCreateModel) focusCurrent() tea.Cmd {
 
 // submit validates the form, writes the card file, and resets the form for the
 // next card. Validation failures are recorded as inline field errors and the
-// form is left untouched so the user can correct it.
+// form is left untouched so the user can correct it. The card is written by
+// the cardcreate service under an automatic <id>.md filename.
 func (m CardCreateModel) submit() (tea.Model, tea.Cmd) {
-	m.nameErr, m.frontErr, m.backErr, m.status = "", "", "", ""
+	m.frontErr, m.backErr, m.submitErr, m.status = "", "", "", ""
 
-	slugName := slug.Slugify(m.nameInput.Value())
 	front := strings.TrimSpace(m.frontArea.Value())
 	back := strings.TrimSpace(m.backArea.Value())
 
-	if slugName == "" {
-		m.nameErr = "name is required"
-	}
 	if front == "" {
 		m.frontErr = "front is required"
 	}
 	if back == "" {
 		m.backErr = "back is required"
 	}
-	if m.nameErr != "" || m.frontErr != "" || m.backErr != "" {
+	if m.frontErr != "" || m.backErr != "" {
 		return m, nil
 	}
 
-	cardPath := filepath.Join(m.deck.Path, slugName+".md")
-	if _, err := os.Stat(cardPath); err == nil {
-		m.nameErr = fmt.Sprintf("%s.md already exists in this deck", slugName)
+	_, err := cardcreate.Create(m.deck.Path, card.Basic, parseTags(m.tagsInput.Value()), cardcreate.Content{
+		Front: front + "\n",
+		Back:  back + "\n",
+	})
+	if err != nil {
+		m.submitErr = fmt.Sprintf("could not write card: %v", err)
 		return m, nil
 	}
 
-	// card.NewCard auto-generates the frontmatter (schema, UUID v7 id, type,
-	// created). The form's Front/Back content is then serialized in full —
-	// SerializeNew would discard it, so the populated Serialize is used.
-	c := card.NewCard(card.Basic, m.now())
-	c.Tags = parseTags(m.tagsInput.Value())
-	c.Front = front + "\n"
-	c.Back = back + "\n"
-	if err := store.AtomicWriteFile(cardPath, c.Serialize()); err != nil {
-		m.nameErr = fmt.Sprintf("could not write card: %v", err)
-		return m, nil
-	}
-
-	// Reset for the creation loop: blank fields, focus back on Name.
-	m.nameInput.SetValue("")
+	// Reset for the creation loop: blank fields, focus back on Tags.
 	m.tagsInput.SetValue("")
 	m.frontArea.SetValue("")
 	m.backArea.SetValue("")
-	m.focusIndex = fieldName
-	m.status = fmt.Sprintf("Created %s.md — add another, or press Esc to finish.", slugName)
+	m.focusIndex = fieldTags
+	m.status = "Card created — add another, or press Esc to finish."
 	return m, m.focusCurrent()
 }
 
@@ -432,45 +397,28 @@ func (m CardCreateModel) submit() (tea.Model, tea.Cmd) {
 // form for the next card. Like submit, validation failures are recorded as
 // inline field errors and the form is left untouched for correction.
 func (m CardCreateModel) submitCloze() (tea.Model, tea.Cmd) {
-	m.nameErr, m.bodyErr, m.status = "", "", ""
+	m.bodyErr, m.submitErr, m.status = "", "", ""
 
-	slugName := slug.Slugify(m.nameInput.Value())
 	body := strings.TrimSpace(m.bodyArea.Value())
 
-	if slugName == "" {
-		m.nameErr = "name is required"
-	}
 	if body == "" {
 		m.bodyErr = "body is required"
-	}
-	if m.nameErr != "" || m.bodyErr != "" {
 		return m, nil
 	}
 
-	cardPath := filepath.Join(m.deck.Path, slugName+".md")
-	if _, err := os.Stat(cardPath); err == nil {
-		m.nameErr = fmt.Sprintf("%s.md already exists in this deck", slugName)
+	_, err := cardcreate.Create(m.deck.Path, card.Cloze, parseTags(m.tagsInput.Value()), cardcreate.Content{
+		Body: body + "\n",
+	})
+	if err != nil {
+		m.submitErr = fmt.Sprintf("could not write card: %v", err)
 		return m, nil
 	}
 
-	// card.NewCard auto-generates the frontmatter (schema, UUID v7 id, type,
-	// created). The form's Body holds the user's raw {{cN::answer}} text, so
-	// the populated Serialize is used — SerializeNew would replace it with the
-	// {{c1::answer}} placeholder and discard what the user typed.
-	c := card.NewCard(card.Cloze, m.now())
-	c.Tags = parseTags(m.tagsInput.Value())
-	c.Body = body + "\n"
-	if err := store.AtomicWriteFile(cardPath, c.Serialize()); err != nil {
-		m.nameErr = fmt.Sprintf("could not write card: %v", err)
-		return m, nil
-	}
-
-	// Reset for the creation loop: blank fields, focus back on Name.
-	m.nameInput.SetValue("")
+	// Reset for the creation loop: blank fields, focus back on Tags.
 	m.tagsInput.SetValue("")
 	m.bodyArea.SetValue("")
-	m.focusIndex = clozeFieldName
-	m.status = fmt.Sprintf("Created %s.md — add another, or press Esc to finish.", slugName)
+	m.focusIndex = clozeFieldTags
+	m.status = "Card created — add another, or press Esc to finish."
 	return m, m.focusCurrent()
 }
 
@@ -486,13 +434,11 @@ func parseTags(raw string) []string {
 }
 
 // FocusedField returns the name of the currently focused form field. For the
-// basic form that is "name", "tags", "front", or "back"; for the cloze form it
-// is "name", "tags", or "body". It is exported for tests.
+// basic form that is "tags", "front", or "back"; for the cloze form it is
+// "tags" or "body". It is exported for tests.
 func (m CardCreateModel) FocusedField() string {
 	if m.phase == phaseClozeForm {
 		switch m.focusIndex {
-		case clozeFieldName:
-			return "name"
 		case clozeFieldTags:
 			return "tags"
 		case clozeFieldBody:
@@ -501,8 +447,6 @@ func (m CardCreateModel) FocusedField() string {
 		return ""
 	}
 	switch m.focusIndex {
-	case fieldName:
-		return "name"
 	case fieldTags:
 		return "tags"
 	case fieldFront:
@@ -542,18 +486,6 @@ func (m CardCreateModel) View() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "New basic card · deck: %s\n\n", m.deck.Name)
 
-	b.WriteString(m.nameInput.View())
-	b.WriteByte('\n')
-	if s := slug.Slugify(m.nameInput.Value()); s != "" {
-		fmt.Fprintf(&b, "        → %s.md\n", s)
-	} else {
-		b.WriteString("        → (filename appears here)\n")
-	}
-	if m.nameErr != "" {
-		fmt.Fprintf(&b, "        ✗ %s\n", m.nameErr)
-	}
-	b.WriteByte('\n')
-
 	b.WriteString(m.tagsInput.View())
 	b.WriteString("\n\n")
 
@@ -573,6 +505,9 @@ func (m CardCreateModel) View() string {
 	}
 	b.WriteByte('\n')
 
+	if m.submitErr != "" {
+		fmt.Fprintf(&b, "✗ %s\n", m.submitErr)
+	}
 	if m.status != "" {
 		fmt.Fprintf(&b, "%s\n", m.status)
 	}
@@ -580,22 +515,10 @@ func (m CardCreateModel) View() string {
 	return b.String()
 }
 
-// viewClozeForm renders the cloze-card form (Name, Tags, Body).
+// viewClozeForm renders the cloze-card form (Tags, Body).
 func (m CardCreateModel) viewClozeForm() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "New cloze card · deck: %s\n\n", m.deck.Name)
-
-	b.WriteString(m.nameInput.View())
-	b.WriteByte('\n')
-	if s := slug.Slugify(m.nameInput.Value()); s != "" {
-		fmt.Fprintf(&b, "        → %s.md\n", s)
-	} else {
-		b.WriteString("        → (filename appears here)\n")
-	}
-	if m.nameErr != "" {
-		fmt.Fprintf(&b, "        ✗ %s\n", m.nameErr)
-	}
-	b.WriteByte('\n')
 
 	b.WriteString(m.tagsInput.View())
 	b.WriteString("\n\n")
@@ -609,6 +532,9 @@ func (m CardCreateModel) viewClozeForm() string {
 	}
 	b.WriteByte('\n')
 
+	if m.submitErr != "" {
+		fmt.Fprintf(&b, "✗ %s\n", m.submitErr)
+	}
 	if m.status != "" {
 		fmt.Fprintf(&b, "%s\n", m.status)
 	}
