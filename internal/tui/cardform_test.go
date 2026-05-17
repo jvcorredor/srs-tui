@@ -169,6 +169,33 @@ func TestCardFormEscRequestsPickerRefresh(t *testing.T) {
 	}
 }
 
+// TestCardCreateQuitOnCtrlC verifies that Ctrl+C quits from the card
+// type-selection chooser and from the basic-card form regardless of which
+// of the four fields (Name, Tags, Front, Back) is focused.
+func TestCardCreateQuitOnCtrlC(t *testing.T) {
+	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
+
+	t.Run("type-selection chooser", func(t *testing.T) {
+		cc, _ := openTypeSelect(t, "french")
+		if _, cmd := cc.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the type-selection chooser")
+		}
+	})
+
+	t.Run("basic form, every field", func(t *testing.T) {
+		cc, _ := openBasicForm(t, "french")
+		for _, want := range []string{"name", "tags", "front", "back"} {
+			if got := cc.FocusedField(); got != want {
+				t.Fatalf("expected focus on %q, got %q", want, got)
+			}
+			if _, cmd := cc.Update(ctrlC); cmd == nil {
+				t.Errorf("ctrl+c should quit from basic form field %q", want)
+			}
+			cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab})
+		}
+	})
+}
+
 // TestCardFormSlugPreview verifies that the slug preview line updates below
 // the Name field as the user types.
 func TestCardFormSlugPreview(t *testing.T) {

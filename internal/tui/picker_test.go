@@ -64,6 +64,37 @@ func TestPickerQuitOnQ(t *testing.T) {
 	}
 }
 
+// TestPickerQuitOnCtrlC verifies that Ctrl+C quits the picker from every
+// state — the empty picker, a populated picker, and the open deck-name
+// creation overlay.
+func TestPickerQuitOnCtrlC(t *testing.T) {
+	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
+
+	t.Run("empty picker", func(t *testing.T) {
+		m := tui.NewPickerModel(nil, nil)
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit the empty picker")
+		}
+	})
+
+	t.Run("populated picker", func(t *testing.T) {
+		decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 5}}
+		m := tui.NewPickerModel(decks, nil)
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit the populated picker")
+		}
+	})
+
+	t.Run("deck-name overlay", func(t *testing.T) {
+		decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french"}}
+		m := tui.NewPickerModel(decks, nil, tui.WithDecksRoot(t.TempDir()))
+		m = pressN(m)
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit while the deck-name overlay is open")
+		}
+	})
+}
+
 // TestPickerShowsDeckNameAndDueCount verifies that the picker view includes
 // each deck's name and its due-card count when decks are present.
 func TestPickerShowsDeckNameAndDueCount(t *testing.T) {

@@ -128,6 +128,10 @@ func (m CardCreateModel) Init() tea.Cmd { return nil }
 
 // Update implements tea.Model.
 func (m CardCreateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// Ctrl+C quits from both the type-selection and basic-form phases.
+	if k, ok := msg.(tea.KeyMsg); ok && k.Type == tea.KeyCtrlC {
+		return m, tea.Quit
+	}
 	switch m.phase {
 	case phaseTypeSelect:
 		return m.updateTypeSelect(msg)
