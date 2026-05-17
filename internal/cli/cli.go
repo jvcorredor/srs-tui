@@ -230,22 +230,16 @@ func defaultReviewRun(deckDir string) error {
 	return err
 }
 
-// defaultPickerRun discovers decks under decksRoot, builds a picker model,
-// and launches the interactive TUI. When the user selects a deck, it
-// transitions directly into the review session without restarting.
-func defaultPickerRun(decksRoot string) error {
+// discoverDeckEntries walks decksRoot and builds a tui.DeckEntry, with its
+// current due-count, for every deck found. It backs both the picker's initial
+// deck list and the refresh that runs when the picker regains control after a
+// review session or card creation.
+func discoverDeckEntries(decksRoot string, now time.Time) []tui.DeckEntry {
 	deckPaths, err := deck.Discover(decksRoot)
 	if err != nil {
-		return fmt.Errorf("picker: %w", err)
+		return nil
 	}
-
-	cfg, err := loadConfig()
-	if err != nil {
-		return err
-	}
-
-	now := time.Now()
-	var entries []tui.DeckEntry
+	entries := make([]tui.DeckEntry, 0, len(deckPaths))
 	for _, dp := range deckPaths {
 		count, _ := deck.DueCount(dp, now)
 		entries = append(entries, tui.DeckEntry{
@@ -254,14 +248,36 @@ func defaultPickerRun(decksRoot string) error {
 			DueCount: count,
 		})
 	}
+	return entries
+}
+
+// defaultPickerRun discovers decks under decksRoot, builds a picker model,
+// and launches the interactive TUI. When the user selects a deck, it
+// transitions directly into the review session without restarting; when that
+// session ends the picker regains control and refreshes its due-counts.
+func defaultPickerRun(decksRoot string) error {
+	// Surface a hard discovery error (e.g. an unreadable decks root) before
+	// the TUI takes over the screen.
+	if _, err := deck.Discover(decksRoot); err != nil {
+		return fmt.Errorf("picker: %w", err)
+	}
+
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+
+	refresh := func() []tui.DeckEntry {
+		return discoverDeckEntries(decksRoot, time.Now())
+	}
 
 	stateDir := filepath.Join(paths.StateHome(), "srs")
-	onSelect := func(e tui.DeckEntry) (tea.Model, tea.Cmd) {
+	onSelect := func(e tui.DeckEntry, back tea.Model) (tea.Model, tea.Cmd) {
 		deckSlug := filepath.Base(e.Path)
 		s := store.NewStore(stateDir, deckSlug)
 		items, qErr := deck.BuildQueue(e.Path, deck.QueueConfig{
 			NewPerDay: cfg.Review.NewPerDay,
-			Now:       now,
+			Now:       time.Now(),
 			NewCount:  s.NewCountToday,
 		})
 		if qErr != nil {
@@ -273,10 +289,14 @@ func defaultPickerRun(decksRoot string) error {
 			tui.WithEditorCmd(tui.EditorExecCmd),
 			tui.WithUndoFunc(undoFunc),
 			tui.WithRenderStyle(cfg.Render.Style),
+			tui.WithReturnModel(back),
 		), nil
 	}
 
-	m := tui.NewPickerModel(entries, onSelect, tui.WithDecksRoot(decksRoot))
+	m := tui.NewPickerModel(refresh(), onSelect,
+		tui.WithDecksRoot(decksRoot),
+		tui.WithRefresh(refresh),
+	)
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	_, err = p.Run()
 	return err

@@ -147,7 +147,7 @@ func (m CardCreateModel) updateTypeSelect(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	switch k.String() {
 	case "esc":
-		return m.picker, nil
+		return m.picker, requestRefresh
 	case "b":
 		m.phase = phaseBasicForm
 		m.focusIndex = fieldName
@@ -167,7 +167,7 @@ func (m CardCreateModel) updateBasicForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if k, ok := msg.(tea.KeyMsg); ok {
 		switch k.String() {
 		case "esc":
-			return m.picker, nil
+			return m.picker, requestRefresh
 		case "ctrl+s":
 			return m.submit()
 		case "tab":
@@ -216,7 +216,7 @@ func (m CardCreateModel) updateClozeForm(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if k, ok := msg.(tea.KeyMsg); ok {
 		switch k.String() {
 		case "esc":
-			return m.picker, nil
+			return m.picker, requestRefresh
 		case "ctrl+s":
 			return m.submitCloze()
 		case "tab":

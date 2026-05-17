@@ -34,9 +34,19 @@ func (d deckItem) Description() string {
 }
 func (d deckItem) FilterValue() string { return d.entry.Name }
 
-// OnSelectFunc is called when the user selects a deck in the picker.
-// It returns the new tea.Model and tea.Cmd to replace the picker with.
-type OnSelectFunc func(entry DeckEntry) (tea.Model, tea.Cmd)
+// OnSelectFunc is called when the user selects a deck in the picker. It
+// receives the chosen deck and the picker itself as back, so the produced
+// model can hand control back to the picker when it finishes. It returns the
+// new tea.Model and tea.Cmd to replace the picker with.
+type OnSelectFunc func(entry DeckEntry, back tea.Model) (tea.Model, tea.Cmd)
+
+// RefreshMsg asks the picker to re-discover decks and recount due cards. It is
+// emitted when control returns to the picker from a review session or the
+// card-creation flow, keeping the displayed due-counts current.
+type RefreshMsg struct{}
+
+// requestRefresh is a tea.Cmd that emits a RefreshMsg.
+func requestRefresh() tea.Msg { return RefreshMsg{} }
 
 // PickerOption configures a PickerModel at construction time.
 type PickerOption func(*PickerModel)
@@ -45,6 +55,13 @@ type PickerOption func(*PickerModel)
 // directories when the user presses N. Without it, deck creation is disabled.
 func WithDecksRoot(root string) PickerOption {
 	return func(m *PickerModel) { m.decksRoot = root }
+}
+
+// WithRefresh sets the function the picker calls to re-discover decks and
+// recount due cards when it handles a RefreshMsg. Without it, RefreshMsg is a
+// no-op.
+func WithRefresh(fn func() []DeckEntry) PickerOption {
+	return func(m *PickerModel) { m.refresh = fn }
 }
 
 // PickerModel is a Bubble Tea model that shows a list of decks with their
@@ -57,6 +74,7 @@ type PickerModel struct {
 	decksRoot string
 	creating  bool
 	nameInput textinput.Model
+	refresh   func() []DeckEntry
 }
 
 // SelectedIndex returns the index of the currently highlighted deck.
@@ -87,6 +105,18 @@ func NewPickerModel(decks []DeckEntry, onSelect OnSelectFunc, opts ...PickerOpti
 			key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "new deck")),
 		}
 	}
+	// AdditionalFullHelpKeys repeats the short-help bindings and adds the ones
+	// that only warrant a mention in the expanded help shown by `?`.
+	l.AdditionalFullHelpKeys = func() []key.Binding {
+		return []key.Binding{
+			key.NewBinding(key.WithKeys("j"), key.WithHelp("j", "down")),
+			key.NewBinding(key.WithKeys("k"), key.WithHelp("k", "up")),
+			key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "review deck")),
+			key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "new card")),
+			key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "new deck")),
+			key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit")),
+		}
+	}
 
 	ti := textinput.New()
 	ti.Prompt = "New deck: "
@@ -114,6 +144,10 @@ func (m PickerModel) Init() tea.Cmd {
 func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.creating {
 		return m.updateCreating(msg)
+	}
+
+	if _, ok := msg.(RefreshMsg); ok {
+		return m.applyRefresh()
 	}
 
 	keyMsg, isKey := msg.(tea.KeyMsg)
@@ -151,13 +185,46 @@ func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, nil
 				}
 				entry := i.(deckItem).entry
-				return m.onSelect(entry)
+				return m.onSelect(entry, m)
 			}
 		}
 	}
 
 	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
+	return m, cmd
+}
+
+// applyRefresh re-discovers decks via the refresh function and rebuilds the
+// deck list. The cursor stays on the same deck when it still exists, so a
+// refresh after review or card creation does not jump the user elsewhere.
+// Without a refresh function it is a no-op.
+func (m PickerModel) applyRefresh() (tea.Model, tea.Cmd) {
+	if m.refresh == nil {
+		return m, nil
+	}
+
+	selectedName := ""
+	if sel, ok := m.list.SelectedItem().(deckItem); ok {
+		selectedName = sel.entry.Name
+	}
+
+	entries := m.refresh()
+	m.items = entries
+	m.empty = len(entries) == 0
+
+	items := make([]list.Item, len(entries))
+	for i, e := range entries {
+		items[i] = deckItem{entry: e}
+	}
+	cmd := m.list.SetItems(items)
+
+	for i, e := range entries {
+		if e.Name == selectedName {
+			m.list.Select(i)
+			break
+		}
+	}
 	return m, cmd
 }
 
