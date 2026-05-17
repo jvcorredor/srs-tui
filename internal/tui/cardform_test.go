@@ -184,31 +184,45 @@ func TestCardFormCtrlSSubmitsFromAnyField(t *testing.T) {
 	}
 }
 
-// TestCardFormEnterOnTextareaSubmits verifies that Enter while focused on a
-// textarea submits the form.
-func TestCardFormEnterOnTextareaSubmits(t *testing.T) {
+// TestCardFormEnterOnTextareaInsertsNewline verifies that Enter while focused
+// on a textarea inserts a line break rather than submitting the form, leaving
+// the form open and unwritten.
+func TestCardFormEnterOnTextareaInsertsNewline(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
 	cc = fillBasicForm(t, cc, "Merci", "thanks", "thank you")
 	if cc.FocusedField() != "back" {
 		t.Fatalf("focus should be on back textarea, got %q", cc.FocusedField())
 	}
-	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
-	if _, err := os.Stat(filepath.Join(deckPath, "merci.md")); err != nil {
-		t.Errorf("Enter on the Back textarea should have written the card: %v", err)
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
+	if _, err := os.Stat(filepath.Join(deckPath, "merci.md")); err == nil {
+		t.Error("Enter on the Back textarea should not submit the form")
+	}
+	if cc.FocusedField() != "back" {
+		t.Errorf("Enter on a textarea should keep focus on it, got %q", cc.FocusedField())
+	}
+	cc = typeText(t, cc, "line two")
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	c, err := card.ParseFile(filepath.Join(deckPath, "merci.md"))
+	if err != nil {
+		t.Fatalf("parse written card: %v", err)
+	}
+	if !strings.Contains(c.Back, "thank you\nline two") {
+		t.Errorf("Enter should have produced a two-line back, got %q", c.Back)
 	}
 }
 
-// TestCardFormShiftEnterInsertsNewline verifies that the textarea's newline
-// key inserts a line break instead of submitting. Bubble Tea v1 cannot decode
-// a bare Shift+Enter from a terminal, so Alt+Enter — the equivalent the
-// textarea is also bound to — exercises the same path.
+// TestCardFormShiftEnterInsertsNewline verifies that Shift+Enter inserts a line
+// break in a textarea. A terminal delivers Shift+Enter as a bare carriage
+// return, which Bubble Tea v1 decodes as plain Enter, so tea.KeyEnter exercises
+// exactly the Shift+Enter path.
 func TestCardFormShiftEnterInsertsNewline(t *testing.T) {
 	cc, deckPath := openBasicForm(t, "french")
 	cc = typeText(t, cc, "Multi")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
 	cc = typeText(t, cc, "line one")
-	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter, Alt: true}) // newline
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter}) // Shift+Enter -> newline
 	cc = typeText(t, cc, "line two")
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // front -> back
 	cc = typeText(t, cc, "answer")
@@ -220,6 +234,29 @@ func TestCardFormShiftEnterInsertsNewline(t *testing.T) {
 	}
 	if !strings.Contains(c.Front, "line one\nline two") {
 		t.Errorf("newline key should have produced a two-line front, got %q", c.Front)
+	}
+}
+
+// TestCardFormAltEnterInsertsNewline verifies that Alt+Enter — the explicit
+// newline alias — also inserts a line break in a textarea.
+func TestCardFormAltEnterInsertsNewline(t *testing.T) {
+	cc, deckPath := openBasicForm(t, "french")
+	cc = typeText(t, cc, "Alt")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> front
+	cc = typeText(t, cc, "line one")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter, Alt: true}) // newline
+	cc = typeText(t, cc, "line two")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // front -> back
+	cc = typeText(t, cc, "answer")
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	c, err := card.ParseFile(filepath.Join(deckPath, "alt.md"))
+	if err != nil {
+		t.Fatalf("parse written card: %v", err)
+	}
+	if !strings.Contains(c.Front, "line one\nline two") {
+		t.Errorf("Alt+Enter should have produced a two-line front, got %q", c.Front)
 	}
 }
 
