@@ -83,6 +83,7 @@ func NewPickerModel(decks []DeckEntry, onSelect OnSelectFunc, opts ...PickerOpti
 		return []key.Binding{
 			key.NewBinding(key.WithKeys("j"), key.WithHelp("j", "down")),
 			key.NewBinding(key.WithKeys("k"), key.WithHelp("k", "up")),
+			key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "new card")),
 			key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "new deck")),
 		}
 	}
@@ -135,6 +136,8 @@ func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "N":
 			return m.startCreating()
+		case "n":
+			return m.openCardCreate()
 		case "j":
 			m.list.CursorDown()
 			return m, nil
@@ -156,6 +159,17 @@ func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
 	return m, cmd
+}
+
+// openCardCreate transitions to the card-creation flow for the currently
+// highlighted deck. With no deck highlighted it is a no-op.
+func (m PickerModel) openCardCreate() (tea.Model, tea.Cmd) {
+	i := m.list.SelectedItem()
+	if i == nil {
+		return m, nil
+	}
+	entry := i.(deckItem).entry
+	return NewCardCreateModel(entry, m), nil
 }
 
 // startCreating opens the inline deck-name textinput overlay.
@@ -195,7 +209,8 @@ func (m PickerModel) updateCreating(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // createDeck creates the deck directory for the slugified name and adds it to
 // the picker list with the cursor on it. If a deck with that name already
-// exists, the cursor simply jumps to it.
+// exists, the cursor simply jumps to it. On success it transitions straight
+// into the card-creation flow so the user can populate the new deck (US 19).
 func (m PickerModel) createDeck(name string) (tea.Model, tea.Cmd) {
 	path := filepath.Join(m.decksRoot, name)
 	if err := os.MkdirAll(path, 0o755); err != nil {
@@ -207,7 +222,7 @@ func (m PickerModel) createDeck(name string) (tea.Model, tea.Cmd) {
 	for i, e := range m.items {
 		if e.Name == name {
 			m.list.Select(i)
-			return m, nil
+			return NewCardCreateModel(e, m), nil
 		}
 	}
 
@@ -217,7 +232,7 @@ func (m PickerModel) createDeck(name string) (tea.Model, tea.Cmd) {
 	cmd := m.list.InsertItem(idx, deckItem{entry: entry})
 	m.list.Select(idx)
 	m.empty = false
-	return m, cmd
+	return NewCardCreateModel(entry, m), cmd
 }
 
 // View implements tea.Model.
