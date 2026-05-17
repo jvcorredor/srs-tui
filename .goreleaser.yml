@@ -20,7 +20,13 @@ builds:
       - arm64
 
 archives:
-  - formats: ["tar.gz"]
+  # `format` (singular), not the newer `formats` list: the release runs
+  # GoReleaser via the go-semantic-release hook, which is version-locked to
+  # GoReleaser v2.3.2 (hooks-goreleaser v2.0.0). v2.3.2 predates `formats`
+  # and rejects the whole config outright when it sees that field. `format`
+  # is not deprecated until v2.6, so this stays clean under `goreleaser check`
+  # as long as that step is pinned to a matching version (see pr-ci.yml).
+  - format: tar.gz
     name_template: >-
       srs_
       {{- .Version }}_
