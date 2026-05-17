@@ -197,8 +197,9 @@ func TestPickerNActivatesTextinput(t *testing.T) {
 }
 
 // TestPickerCreateDeckAddsToListAndJumpsCursor verifies that submitting a
-// deck name creates the directory, adds the deck to the list, and moves the
-// cursor onto the new deck.
+// deck name creates the directory and opens the card type-selection screen
+// for the new deck (US 19). Pressing Esc there returns to the picker with the
+// new deck added to the list and the cursor moved onto it.
 func TestPickerCreateDeckAddsToListAndJumpsCursor(t *testing.T) {
 	root := t.TempDir()
 	decks := []tui.DeckEntry{
@@ -209,15 +210,23 @@ func TestPickerCreateDeckAddsToListAndJumpsCursor(t *testing.T) {
 	m = pressN(m)
 	m = typePicker(m, "Spanish Vocab")
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m = asPicker(updated)
 
 	deckDir := filepath.Join(root, "spanish-vocab")
 	if info, err := os.Stat(deckDir); err != nil || !info.IsDir() {
 		t.Fatalf("deck directory %s should exist, err=%v", deckDir, err)
 	}
-	view := m.View()
-	if !strings.Contains(view, "spanish-vocab") {
-		t.Errorf("new deck should appear in picker list, got:\n%s", view)
+	cc, ok := updated.(tui.CardCreateModel)
+	if !ok {
+		t.Fatalf("deck creation should open the card type-selection screen, got %T", updated)
+	}
+	if !strings.Contains(cc.View(), "spanish-vocab") {
+		t.Errorf("type-selection screen should name the new deck, got:\n%s", cc.View())
+	}
+
+	back, _ := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = asPicker(back)
+	if !strings.Contains(m.View(), "spanish-vocab") {
+		t.Errorf("new deck should appear in picker list, got:\n%s", m.View())
 	}
 	if m.SelectedIndex() != 2 {
 		t.Errorf("cursor should be on the new deck (index 2), got %d", m.SelectedIndex())
@@ -225,20 +234,29 @@ func TestPickerCreateDeckAddsToListAndJumpsCursor(t *testing.T) {
 }
 
 // TestPickerCreateFirstDeckFromEmpty verifies that N works on the empty
-// picker and creates the very first deck.
+// picker, creates the very first deck, and opens the card type-selection
+// screen so the user can immediately add a card to it.
 func TestPickerCreateFirstDeckFromEmpty(t *testing.T) {
 	root := t.TempDir()
 	m := tui.NewPickerModel(nil, nil, tui.WithDecksRoot(root))
 	m = pressN(m)
 	m = typePicker(m, "my first deck")
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m = asPicker(updated)
 
 	if info, err := os.Stat(filepath.Join(root, "my-first-deck")); err != nil || !info.IsDir() {
 		t.Fatalf("first deck directory should exist, err=%v", err)
 	}
-	if !strings.Contains(m.View(), "my-first-deck") {
-		t.Errorf("first deck should appear in picker list, got:\n%s", m.View())
+	cc, ok := updated.(tui.CardCreateModel)
+	if !ok {
+		t.Fatalf("deck creation should open the card type-selection screen, got %T", updated)
+	}
+	if !strings.Contains(cc.View(), "my-first-deck") {
+		t.Errorf("type-selection screen should name the new deck, got:\n%s", cc.View())
+	}
+
+	back, _ := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if !strings.Contains(asPicker(back).View(), "my-first-deck") {
+		t.Errorf("first deck should appear in picker list, got:\n%s", asPicker(back).View())
 	}
 }
 
