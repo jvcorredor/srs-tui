@@ -195,6 +195,12 @@ func (m ReviewModel) Init() tea.Cmd {
 func (m ReviewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
+		// Ctrl+C is an unconditional quit from every review state. In raw mode
+		// the terminal delivers it as a key, not a SIGINT, so the model must
+		// handle it — bypassing the help overlay and quit-confirmation prompt.
+		if msg.Type == tea.KeyCtrlC {
+			return m, tea.Quit
+		}
 		if m.showingHelp {
 			if msg.String() == "?" || msg.Type == tea.KeyEsc {
 				m.showingHelp = false

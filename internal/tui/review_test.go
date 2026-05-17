@@ -95,6 +95,50 @@ func TestReviewQuitOnQWhenDone(t *testing.T) {
 	}
 }
 
+// TestReviewQuitOnCtrlC verifies that Ctrl+C quits the review session
+// unconditionally — from the front side, the back side, the quit-confirmation
+// prompt, and the help overlay. In raw mode the terminal delivers Ctrl+C as a
+// key, so the model must translate it into tea.Quit itself.
+func TestReviewQuitOnCtrlC(t *testing.T) {
+	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
+
+	t.Run("front side", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the front side")
+		}
+	})
+
+	t.Run("back side", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+		if _, cmd := asReview(updated).Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the back side")
+		}
+	})
+
+	t.Run("quit-confirmation prompt", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+		updated, _ = asReview(updated).Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+		if _, cmd := asReview(updated).Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should bypass the quit-confirmation prompt and quit")
+		}
+	})
+
+	t.Run("help overlay", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+		if _, cmd := asReview(updated).Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the help overlay")
+		}
+	})
+}
+
 // fakeRateFunc is a stub RateFunc that returns fixed interval previews for
 // every rating, making tests deterministic and fast.
 func fakeRateFunc(item *deck.ReviewItem, rating int, now time.Time) (fsrs.CardState, []fsrs.IntervalPreview, store.LogEntry, error) {

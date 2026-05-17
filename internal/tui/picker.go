@@ -112,6 +112,10 @@ func (m PickerModel) Init() tea.Cmd {
 
 // Update implements tea.Model.
 func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// Ctrl+C quits from every picker state, including the deck-name overlay.
+	if k, ok := msg.(tea.KeyMsg); ok && k.Type == tea.KeyCtrlC {
+		return m, tea.Quit
+	}
 	if m.creating {
 		return m.updateCreating(msg)
 	}
