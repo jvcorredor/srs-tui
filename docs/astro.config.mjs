@@ -34,6 +34,10 @@ export default defineConfig({
 						{ slug: 'quick-start' },
 					],
 				},
+				{
+					label: 'Internals',
+					items: [{ slug: 'internals/design' }],
+				},
 			],
 		}),
 	],

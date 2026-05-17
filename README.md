@@ -1,6 +1,6 @@
 # srs
 
-A spaced-repetition TUI built around the FSRS algorithm and Markdown card files. See [#1](https://github.com/jvcorredor/srs-tui/issues/1) for the full roadmap.
+A spaced-repetition TUI built around the FSRS algorithm and Markdown card files.
 
 ## Install
 
@@ -8,8 +8,7 @@ A spaced-repetition TUI built around the FSRS algorithm and Markdown card files.
 go install github.com/jvcorredor/srs-tui/cmd/srs@latest
 ```
 
-## Keybindings
+## Documentation
 
-| Key | Action |
-|-----|--------|
-| _TBD_ | _TBD_ |
+Full documentation — installation, quick start, and internals — lives on the
+docs site: **<https://jvcorredor.github.io/srs-tui/>**
