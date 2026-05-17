@@ -26,4 +26,10 @@ jobs:
       - name: Run goreleaser check
         uses: goreleaser/goreleaser-action@v7
         with:
+          # Pinned to the GoReleaser version the release actually uses: the
+          # go-semantic-release hook in release.yml is version-locked to
+          # v2.3.2. `check` must validate the config against that version,
+          # not a newer one — otherwise it flags v2.3.2-valid config (e.g.
+          # archives.format) as deprecated and fails for no real reason.
+          version: v2.3.2
           args: check
