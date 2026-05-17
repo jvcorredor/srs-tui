@@ -70,8 +70,36 @@ type CardCreateModel struct {
 	bodyErr  string
 	status   string
 
+	// width and height hold the last terminal size seen via WindowSizeMsg.
+	// They are zero until the first such message arrives.
+	width  int
+	height int
+
 	now func() time.Time
 }
+
+// Text-area sizing bounds. The Front/Back/Body areas grow with the terminal
+// but never shrink below taMinWidth×taMinHeight (where the form stops being
+// usable) nor grow past taMaxHeight (so one field never fills the screen and
+// pushes the rest of the form out of view).
+const (
+	taMinWidth  = 40
+	taMinHeight = 3
+	taMaxHeight = 14
+
+	// formHMargin is the horizontal space left beside the text areas.
+	formHMargin = 4
+	// formVChrome approximates the non-textarea lines the form renders
+	// (title, field labels, single-line inputs, status, help) so the height
+	// left over can be handed to the text areas.
+	formVChrome = 18
+
+	// promptWidth is the column width of the Name/Tags input prompts; it is
+	// reserved out of the input width so the prompt and field together fit.
+	promptWidth = 8
+	// minInputWidth keeps the single-line inputs usable on a narrow terminal.
+	minInputWidth = 20
+)
 
 // NewCardCreateModel builds a card-creation flow for deck. picker is the model
 // to return to when the user presses Esc; it is captured by value so the
@@ -87,11 +115,9 @@ func NewCardCreateModel(deck DeckEntry, picker PickerModel) CardCreateModel {
 
 	front := newCardTextarea("Front side")
 	back := newCardTextarea("Back side")
-
 	body := newCardTextarea("e.g. The capital of France is {{c1::Paris}}")
-	body.SetHeight(5)
 
-	return CardCreateModel{
+	m := CardCreateModel{
 		deck:      deck,
 		picker:    picker,
 		phase:     phaseTypeSelect,
@@ -102,6 +128,13 @@ func NewCardCreateModel(deck DeckEntry, picker PickerModel) CardCreateModel {
 		bodyArea:  body,
 		now:       time.Now,
 	}
+	// Adopt the terminal size the picker has already seen so the form opens
+	// at the right size, not just after the next resize. The picker captures
+	// it from the WindowSizeMsg Bubble Tea sends at startup; it is zero only
+	// when no such message has arrived yet, in which case applySize is a
+	// no-op and the construction-time defaults stand.
+	m.applySize(picker.width, picker.height)
+	return m
 }
 
 // newCardTextarea builds a textarea sized for the card form. Enter inserts a
@@ -109,18 +142,68 @@ func NewCardCreateModel(deck DeckEntry, picker PickerModel) CardCreateModel {
 // Ctrl+S instead. This also makes Shift+Enter work: a terminal delivers it as a
 // bare carriage return, which Bubble Tea v1 sees as plain Enter. Alt+Enter is
 // kept as an explicit newline alias.
+//
+// The width/height set here are generous defaults for the rare case where the
+// form is rendered before any WindowSizeMsg arrives; applySize replaces them
+// with terminal-derived dimensions as soon as a size is known.
 func newCardTextarea(placeholder string) textarea.Model {
 	ta := textarea.New()
 	ta.Placeholder = placeholder
 	ta.ShowLineNumbers = false
-	ta.SetWidth(48)
-	ta.SetHeight(3)
+	ta.SetWidth(60)
+	ta.SetHeight(6)
 	ta.KeyMap.InsertNewline = key.NewBinding(
 		key.WithKeys("enter", "alt+enter"),
 		key.WithHelp("enter", "newline"),
 	)
 	ta.Blur()
 	return ta
+}
+
+// clampInt returns v constrained to the inclusive range [lo, hi]. When the
+// range is degenerate (lo > hi) the lower bound wins, so a minimum is never
+// undercut even on a terminal too small to honour it.
+func clampInt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+// applySize records the terminal dimensions and resizes the form's fields to
+// fit. With a zero width or height — the form was entered before any
+// WindowSizeMsg arrived — it leaves the construction-time defaults in place.
+//
+// The Front/Back/Body text areas take the terminal width (less a margin) and
+// share the vertical space left after the form's chrome: the basic form
+// splits it between two areas, the cloze form gives it all to the single Body
+// area. Every dimension is clamped so the form stays usable when the terminal
+// is small and no field grows large enough to push the rest off-screen.
+func (m *CardCreateModel) applySize(width, height int) {
+	m.width, m.height = width, height
+	if width <= 0 || height <= 0 {
+		return
+	}
+
+	taWidth := clampInt(width-formHMargin, taMinWidth, width)
+
+	avail := height - formVChrome
+	basicH := clampInt(avail/2, taMinHeight, taMaxHeight)
+	clozeH := clampInt(avail, taMinHeight, taMaxHeight)
+
+	m.frontArea.SetWidth(taWidth)
+	m.backArea.SetWidth(taWidth)
+	m.bodyArea.SetWidth(taWidth)
+	m.frontArea.SetHeight(basicH)
+	m.backArea.SetHeight(basicH)
+	m.bodyArea.SetHeight(clozeH)
+
+	inputWidth := clampInt(taWidth-promptWidth, minInputWidth, taWidth)
+	m.nameInput.Width = inputWidth
+	m.tagsInput.Width = inputWidth
 }
 
 // Init implements tea.Model. The card-creation flow is only ever entered as
@@ -132,6 +215,11 @@ func (m CardCreateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Ctrl+C quits from both the type-selection and basic-form phases.
 	if k, ok := msg.(tea.KeyMsg); ok && k.Type == tea.KeyCtrlC {
 		return m, tea.Quit
+	}
+	// A terminal resize re-sizes the form's fields; it applies in every phase.
+	if ws, ok := msg.(tea.WindowSizeMsg); ok {
+		m.applySize(ws.Width, ws.Height)
+		return m, nil
 	}
 	switch m.phase {
 	case phaseTypeSelect:
@@ -423,6 +511,20 @@ func (m CardCreateModel) FocusedField() string {
 		return "back"
 	}
 	return ""
+}
+
+// AreaSize returns the width and height of the named text area ("front",
+// "back", or "body"), or (0, 0) for an unknown name. It is exported for tests.
+func (m CardCreateModel) AreaSize(field string) (int, int) {
+	switch field {
+	case "front":
+		return m.frontArea.Width(), m.frontArea.Height()
+	case "back":
+		return m.backArea.Width(), m.backArea.Height()
+	case "body":
+		return m.bodyArea.Width(), m.bodyArea.Height()
+	}
+	return 0, 0
 }
 
 // View implements tea.Model.

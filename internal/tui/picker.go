@@ -75,6 +75,12 @@ type PickerModel struct {
 	creating  bool
 	nameInput textinput.Model
 	refresh   func() []DeckEntry
+
+	// width and height hold the last terminal size seen via WindowSizeMsg.
+	// They are handed to the card-creation flow so it opens at the right
+	// size rather than waiting for the next resize.
+	width  int
+	height int
 }
 
 // SelectedIndex returns the index of the currently highlighted deck.
@@ -145,6 +151,12 @@ func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Ctrl+C quits from every picker state, including the deck-name overlay.
 	if k, ok := msg.(tea.KeyMsg); ok && k.Type == tea.KeyCtrlC {
 		return m, tea.Quit
+	}
+	// Remember the terminal size so it can be propagated into the
+	// card-creation flow. The message still falls through to the list below,
+	// which resizes itself on it.
+	if ws, ok := msg.(tea.WindowSizeMsg); ok {
+		m.width, m.height = ws.Width, ws.Height
 	}
 	if m.creating {
 		return m.updateCreating(msg)
