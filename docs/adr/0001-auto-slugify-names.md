@@ -4,7 +4,12 @@ Date: 2026-05-17
 
 ## Status
 
-Accepted
+Accepted, partially superseded.
+
+The card-naming half of this ADR is superseded by
+[ADR 0003](0003-cards-have-no-name.md): a card has no name, so there is no
+card name to slugify. The deck-naming half still stands — decks remain
+human-named, slugified directories.
 
 ## Context
 
