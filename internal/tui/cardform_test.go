@@ -45,6 +45,15 @@ func openBasicForm(t *testing.T, deckName string) (tui.CardCreateModel, string) 
 	return asCardCreate(t, updated), deckPath
 }
 
+// openClozeForm opens the type-selection screen and presses 'c' to reach the
+// cloze-card form.
+func openClozeForm(t *testing.T, deckName string) (tui.CardCreateModel, string) {
+	t.Helper()
+	cc, deckPath := openTypeSelect(t, deckName)
+	updated, _ := cc.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	return asCardCreate(t, updated), deckPath
+}
+
 // sendKey feeds msg to the model and returns it as a CardCreateModel.
 func sendKey(t *testing.T, cc tui.CardCreateModel, msg tea.KeyMsg) tui.CardCreateModel {
 	t.Helper()
@@ -68,6 +77,17 @@ func fillBasicForm(t *testing.T, cc tui.CardCreateModel, name, front, back strin
 	cc = typeText(t, cc, front)
 	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // front -> back
 	cc = typeText(t, cc, back)
+	return cc
+}
+
+// fillClozeForm types name and body into a freshly focused cloze form, using
+// Tab to advance between fields.
+func fillClozeForm(t *testing.T, cc tui.CardCreateModel, name, body string) tui.CardCreateModel {
+	t.Helper()
+	cc = typeText(t, cc, name)
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
+	cc = typeText(t, cc, body)
 	return cc
 }
 
@@ -109,14 +129,71 @@ func TestTypeSelectBOpensBasicForm(t *testing.T) {
 	}
 }
 
-// TestTypeSelectCReturnsToPicker verifies that 'c' (cloze, currently a stub)
-// returns to the picker rather than dropping the user on a blank screen.
-func TestTypeSelectCReturnsToPicker(t *testing.T) {
-	cc, _ := openTypeSelect(t, "french")
-	updated, _ := cc.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
-	if _, ok := updated.(tui.PickerModel); !ok {
-		t.Errorf("c should return PickerModel for now, got %T", updated)
+// TestTypeSelectCOpensClozeForm verifies that 'c' opens the cloze-card form
+// with Name, Tags, and Body fields.
+func TestTypeSelectCOpensClozeForm(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	view := cc.View()
+	for _, label := range []string{"Name:", "Tags:", "Body:"} {
+		if !strings.Contains(view, label) {
+			t.Errorf("cloze form should show %q field, got:\n%s", label, view)
+		}
 	}
+}
+
+// TestTypeSelectEscRequestsPickerRefresh verifies that cancelling card
+// creation on the type-selection screen asks the picker to refresh its
+// deck list and due-counts.
+func TestTypeSelectEscRequestsPickerRefresh(t *testing.T) {
+	cc, _ := openTypeSelect(t, "french")
+	_, cmd := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if cmd == nil {
+		t.Fatal("Esc on type-selection should emit a refresh command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("Esc on type-selection should emit a RefreshMsg, got %T", cmd())
+	}
+}
+
+// TestCardFormEscRequestsPickerRefresh verifies that leaving the basic form
+// asks the picker to refresh, so cards just created are reflected in the
+// due-counts.
+func TestCardFormEscRequestsPickerRefresh(t *testing.T) {
+	cc, _ := openBasicForm(t, "french")
+	_, cmd := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if cmd == nil {
+		t.Fatal("Esc on the basic form should emit a refresh command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("Esc on the basic form should emit a RefreshMsg, got %T", cmd())
+	}
+}
+
+// TestCardCreateQuitOnCtrlC verifies that Ctrl+C quits from the card
+// type-selection chooser and from the basic-card form regardless of which
+// of the four fields (Name, Tags, Front, Back) is focused.
+func TestCardCreateQuitOnCtrlC(t *testing.T) {
+	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
+
+	t.Run("type-selection chooser", func(t *testing.T) {
+		cc, _ := openTypeSelect(t, "french")
+		if _, cmd := cc.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the type-selection chooser")
+		}
+	})
+
+	t.Run("basic form, every field", func(t *testing.T) {
+		cc, _ := openBasicForm(t, "french")
+		for _, want := range []string{"name", "tags", "front", "back"} {
+			if got := cc.FocusedField(); got != want {
+				t.Fatalf("expected focus on %q, got %q", want, got)
+			}
+			if _, cmd := cc.Update(ctrlC); cmd == nil {
+				t.Errorf("ctrl+c should quit from basic form field %q", want)
+			}
+			cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab})
+		}
+	})
 }
 
 // TestCardFormSlugPreview verifies that the slug preview line updates below
@@ -362,5 +439,253 @@ func TestCardFormEscReturnsToPicker(t *testing.T) {
 	updated, _ := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if _, ok := updated.(tui.PickerModel); !ok {
 		t.Errorf("Esc on the basic form should return PickerModel, got %T", updated)
+	}
+}
+
+// TestClozeFormShowsSyntaxHint verifies that the cloze form surfaces the
+// {{cN::answer}} deletion syntax so the user knows how to write the body.
+func TestClozeFormShowsSyntaxHint(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	if !strings.Contains(cc.View(), "{{c1::answer}}") {
+		t.Errorf("cloze form should hint the {{cN::answer}} syntax, got:\n%s", cc.View())
+	}
+}
+
+// TestClozeFormTabAdvancesFocus verifies that Tab cycles focus forward through
+// the cloze form's three fields and wraps around.
+func TestClozeFormTabAdvancesFocus(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	if cc.FocusedField() != "name" {
+		t.Fatalf("initial focus = %q, want name", cc.FocusedField())
+	}
+	want := []string{"tags", "body", "name"}
+	for i, w := range want {
+		cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab})
+		if got := cc.FocusedField(); got != w {
+			t.Errorf("after %d Tab(s), focus = %q, want %q", i+1, got, w)
+		}
+	}
+}
+
+// TestClozeFormShiftTabReversesFocus verifies that Shift+Tab cycles focus
+// backward through the cloze form's fields.
+func TestClozeFormShiftTabReversesFocus(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyShiftTab})
+	if got := cc.FocusedField(); got != "body" {
+		t.Errorf("Shift+Tab from name should wrap to body, got %q", got)
+	}
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyShiftTab})
+	if got := cc.FocusedField(); got != "tags" {
+		t.Errorf("Shift+Tab from body should reach tags, got %q", got)
+	}
+}
+
+// TestClozeFormEnterAdvancesFromTextinput verifies that Enter on the Name
+// textinput advances focus to the next field.
+func TestClozeFormEnterAdvancesFromTextinput(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
+	if got := cc.FocusedField(); got != "tags" {
+		t.Errorf("Enter on Name should advance to tags, got %q", got)
+	}
+}
+
+// TestClozeFormEnterOnBodySubmits verifies that Enter while focused on the
+// Body textarea submits the form.
+func TestClozeFormEnterOnBodySubmits(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = fillClozeForm(t, cc, "Merci", "Say {{c1::merci}} for thanks")
+	if cc.FocusedField() != "body" {
+		t.Fatalf("focus should be on body textarea, got %q", cc.FocusedField())
+	}
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter})
+	if _, err := os.Stat(filepath.Join(deckPath, "merci.md")); err != nil {
+		t.Errorf("Enter on the Body textarea should have written the card: %v", err)
+	}
+}
+
+// TestClozeFormCtrlSSubmitsFromAnyField verifies that Ctrl+S submits the cloze
+// form even when focus is on the first field.
+func TestClozeFormCtrlSSubmitsFromAnyField(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = fillClozeForm(t, cc, "Bonjour", "{{c1::Bonjour}} means hello")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // body -> name
+	if cc.FocusedField() != "name" {
+		t.Fatalf("focus should be on name, got %q", cc.FocusedField())
+	}
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+	if _, err := os.Stat(filepath.Join(deckPath, "bonjour.md")); err != nil {
+		t.Errorf("Ctrl+S should have written the card file: %v", err)
+	}
+}
+
+// TestClozeFormShiftEnterInsertsNewline verifies that the Body textarea's
+// newline key inserts a line break instead of submitting. As with the basic
+// form, Alt+Enter exercises the rebound InsertNewline path.
+func TestClozeFormShiftEnterInsertsNewline(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = typeText(t, cc, "Multi")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
+	cc = typeText(t, cc, "line {{c1::one}}")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyEnter, Alt: true}) // newline
+	cc = typeText(t, cc, "line two")
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	c, err := card.ParseFile(filepath.Join(deckPath, "multi.md"))
+	if err != nil {
+		t.Fatalf("parse written card: %v", err)
+	}
+	if !strings.Contains(c.Body, "line {{c1::one}}\nline two") {
+		t.Errorf("newline key should have produced a two-line body, got %q", c.Body)
+	}
+}
+
+// TestClozeFormBlankNameShowsError verifies that submitting with an empty name
+// shows an inline error and writes nothing.
+func TestClozeFormBlankNameShowsError(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
+	cc = typeText(t, cc, "{{c1::body}} text")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	if !strings.Contains(cc.View(), "name is required") {
+		t.Errorf("blank name should show an inline error, got:\n%s", cc.View())
+	}
+	entries, _ := os.ReadDir(deckPath)
+	if len(entries) != 0 {
+		t.Errorf("no card file should be written on a validation failure, found %d", len(entries))
+	}
+}
+
+// TestClozeFormBlankBodyShowsError verifies that an empty Body shows an inline
+// error below the field.
+func TestClozeFormBlankBodyShowsError(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	cc = typeText(t, cc, "Named")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	if !strings.Contains(cc.View(), "body is required") {
+		t.Errorf("blank body should show an inline error, got:\n%s", cc.View())
+	}
+}
+
+// TestClozeFormDuplicateRejected verifies that submitting a name whose
+// slugified filename already exists shows an inline error.
+func TestClozeFormDuplicateRejected(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	existing := filepath.Join(deckPath, "salut.md")
+	if err := os.WriteFile(existing, []byte("original\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cc = fillClozeForm(t, cc, "Salut", "{{c1::Salut}} is a greeting")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	if !strings.Contains(cc.View(), "already exists") {
+		t.Errorf("duplicate filename should show an inline error, got:\n%s", cc.View())
+	}
+	data, _ := os.ReadFile(existing)
+	if string(data) != "original\n" {
+		t.Errorf("duplicate submit must not overwrite the existing card, got %q", data)
+	}
+}
+
+// TestClozeFormSuccessWritesCardAndResets verifies that a successful submit
+// writes a well-formed cloze card file and resets the form for the next card.
+func TestClozeFormSuccessWritesCardAndResets(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = fillClozeForm(t, cc, "Capital of France", "The capital of France is {{c1::Paris}}")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	c, err := card.ParseFile(filepath.Join(deckPath, "capital-of-france.md"))
+	if err != nil {
+		t.Fatalf("parse written card: %v", err)
+	}
+	if c.Type != card.Cloze {
+		t.Errorf("written card type = %q, want cloze", c.Type)
+	}
+	if c.ID == "" {
+		t.Error("written card should have an auto-generated id")
+	}
+	if strings.TrimSpace(c.Body) != "The capital of France is {{c1::Paris}}" {
+		t.Errorf("written body = %q", c.Body)
+	}
+	if strings.TrimSpace(c.Front) != "" || strings.TrimSpace(c.Back) != "" {
+		t.Errorf("cloze card should not have Front/Back sections, got front=%q back=%q", c.Front, c.Back)
+	}
+
+	view := cc.View()
+	if !strings.Contains(view, "Created capital-of-france.md") {
+		t.Errorf("form should confirm the created card, got:\n%s", view)
+	}
+	if cc.FocusedField() != "name" {
+		t.Errorf("after submit, focus should reset to name, got %q", cc.FocusedField())
+	}
+	if strings.Contains(view, "→ capital-of-france.md") {
+		t.Errorf("form fields should be blank after submit, got:\n%s", view)
+	}
+}
+
+// TestClozeFormParsesTags verifies that the comma-separated Tags field is
+// trimmed and split into the cloze card's tag list.
+func TestClozeFormParsesTags(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = typeText(t, cc, "Tagged")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // name -> tags
+	cc = typeText(t, cc, "vocab,  greetings , ")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyTab}) // tags -> body
+	cc = typeText(t, cc, "{{c1::Bonjour}}")
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	c, err := card.ParseFile(filepath.Join(deckPath, "tagged.md"))
+	if err != nil {
+		t.Fatalf("parse written card: %v", err)
+	}
+	want := []string{"vocab", "greetings"}
+	if len(c.Tags) != len(want) || c.Tags[0] != want[0] || c.Tags[1] != want[1] {
+		t.Errorf("parsed tags = %v, want %v", c.Tags, want)
+	}
+}
+
+// TestClozeFormCreationLoop verifies that the cloze form stays open after a
+// submit so the user can create several cards in a row.
+func TestClozeFormCreationLoop(t *testing.T) {
+	cc, deckPath := openClozeForm(t, "french")
+	cc = fillClozeForm(t, cc, "First", "{{c1::f1}}")
+	cc = sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+	cc = fillClozeForm(t, cc, "Second", "{{c1::f2}}")
+	sendKey(t, cc, tea.KeyMsg{Type: tea.KeyCtrlS})
+
+	for _, name := range []string{"first.md", "second.md"} {
+		if _, err := os.Stat(filepath.Join(deckPath, name)); err != nil {
+			t.Errorf("creation loop should have written %s: %v", name, err)
+		}
+	}
+}
+
+// TestClozeFormEscReturnsToPicker verifies that Esc on the cloze form returns
+// to the deck picker.
+func TestClozeFormEscReturnsToPicker(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	updated, _ := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if _, ok := updated.(tui.PickerModel); !ok {
+		t.Errorf("Esc on the cloze form should return PickerModel, got %T", updated)
+	}
+}
+
+// TestClozeFormEscRequestsPickerRefresh verifies that leaving the cloze form
+// asks the picker to refresh, so cards just created are reflected in the
+// due-counts.
+func TestClozeFormEscRequestsPickerRefresh(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	_, cmd := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if cmd == nil {
+		t.Fatal("Esc on the cloze form should emit a refresh command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("Esc on the cloze form should emit a RefreshMsg, got %T", cmd())
 	}
 }

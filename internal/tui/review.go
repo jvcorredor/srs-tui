@@ -52,6 +52,7 @@ type ReviewModel struct {
 	editErr      string
 	undoFunc     UndoFunc
 	undoable     *undoInfo
+	returnTo     tea.Model
 }
 
 type undoInfo struct {
@@ -84,6 +85,15 @@ func WithCardReadFunc(fn func(string) (*card.Card, error)) modelOption {
 // WithUndoFunc sets the function used to reverse the last persisted rating.
 func WithUndoFunc(fn UndoFunc) modelOption {
 	return func(m *ReviewModel) { m.undoFunc = fn }
+}
+
+// WithReturnModel sets the model that control returns to when the review
+// session ends, instead of quitting the program. When set, ending the session
+// hands back the given model together with a RefreshMsg so it can refresh
+// itself. It is used by the picker, which launches review sessions and expects
+// to regain control with up-to-date due-counts when they finish.
+func WithReturnModel(back tea.Model) modelOption {
+	return func(m *ReviewModel) { m.returnTo = back }
 }
 
 // WithRenderStyle sets the Glamour style used to render card bodies.
@@ -185,6 +195,16 @@ func (m ReviewModel) Init() tea.Cmd {
 	return nil
 }
 
+// exit ends the review session. When a return model is set — the picker
+// launched this session — it hands control back and asks it to refresh its
+// deck list; otherwise it quits the program.
+func (m ReviewModel) exit() (tea.Model, tea.Cmd) {
+	if m.returnTo != nil {
+		return m.returnTo, requestRefresh
+	}
+	return m, tea.Quit
+}
+
 // Update implements tea.Model. It handles the review lifecycle:
 //
 //   - Space / Enter — flip the current card to its back side and compute
@@ -195,6 +215,12 @@ func (m ReviewModel) Init() tea.Cmd {
 func (m ReviewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
+		// Ctrl+C is an unconditional quit from every review state. In raw mode
+		// the terminal delivers it as a key, not a SIGINT, so the model must
+		// handle it — bypassing the help overlay and quit-confirmation prompt.
+		if msg.Type == tea.KeyCtrlC {
+			return m, tea.Quit
+		}
 		if m.showingHelp {
 			if msg.String() == "?" || msg.Type == tea.KeyEsc {
 				m.showingHelp = false
@@ -204,7 +230,7 @@ func (m ReviewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.quitConfirm {
 			switch msg.String() {
 			case "y":
-				return m, tea.Quit
+				return m.exit()
 			case "n", "N":
 				m.quitConfirm = false
 			}
@@ -215,7 +241,7 @@ func (m ReviewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.quitConfirm = true
 				return m, nil
 			}
-			return m, tea.Quit
+			return m.exit()
 		}
 		if msg.String() == "?" {
 			m.showingHelp = true
@@ -223,7 +249,7 @@ func (m ReviewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.done {
 			if msg.Type == tea.KeyEnter {
-				return m, tea.Quit
+				return m.exit()
 			}
 			return m, nil
 		}

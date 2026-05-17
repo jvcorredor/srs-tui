@@ -43,6 +43,10 @@ export default defineConfig({
 						{ slug: 'reference/scheduling' },
 					],
 				},
+				{
+					label: 'Internals',
+					items: [{ slug: 'internals/design' }],
+				},
 			],
 		}),
 	],

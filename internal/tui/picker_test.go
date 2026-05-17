@@ -64,6 +64,37 @@ func TestPickerQuitOnQ(t *testing.T) {
 	}
 }
 
+// TestPickerQuitOnCtrlC verifies that Ctrl+C quits the picker from every
+// state — the empty picker, a populated picker, and the open deck-name
+// creation overlay.
+func TestPickerQuitOnCtrlC(t *testing.T) {
+	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
+
+	t.Run("empty picker", func(t *testing.T) {
+		m := tui.NewPickerModel(nil, nil)
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit the empty picker")
+		}
+	})
+
+	t.Run("populated picker", func(t *testing.T) {
+		decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 5}}
+		m := tui.NewPickerModel(decks, nil)
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit the populated picker")
+		}
+	})
+
+	t.Run("deck-name overlay", func(t *testing.T) {
+		decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french"}}
+		m := tui.NewPickerModel(decks, nil, tui.WithDecksRoot(t.TempDir()))
+		m = pressN(m)
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit while the deck-name overlay is open")
+		}
+	})
+}
+
 // TestPickerShowsDeckNameAndDueCount verifies that the picker view includes
 // each deck's name and its due-card count when decks are present.
 func TestPickerShowsDeckNameAndDueCount(t *testing.T) {
@@ -127,7 +158,7 @@ func TestPickerSelectCallsOnSelect(t *testing.T) {
 		{Name: "golang", Path: "/tmp/golang", DueCount: 3},
 	}
 	var selected tui.DeckEntry
-	m := tui.NewPickerModel(decks, func(e tui.DeckEntry) (tea.Model, tea.Cmd) {
+	m := tui.NewPickerModel(decks, func(e tui.DeckEntry, _ tea.Model) (tea.Model, tea.Cmd) {
 		selected = e
 		return nil, nil
 	})
@@ -157,7 +188,7 @@ func TestPickerSelectTransitionsToReviewModel(t *testing.T) {
 		{Name: "french", Path: "/tmp/french", DueCount: 1},
 	}
 	var modelReturned tea.Model
-	m := tui.NewPickerModel(decks, func(e tui.DeckEntry) (tea.Model, tea.Cmd) {
+	m := tui.NewPickerModel(decks, func(e tui.DeckEntry, _ tea.Model) (tea.Model, tea.Cmd) {
 		items := []deck.ReviewItem{pickerBasicItem("1", "Q", "A")}
 		review := tui.NewReviewModel(items, pickerFakeRateFunc, tui.WithRenderStyle("dark"))
 		modelReturned = review
@@ -287,5 +318,161 @@ func TestPickerLowercaseNDoesNothingOnEmpty(t *testing.T) {
 	m = asPicker(updated)
 	if strings.Contains(m.View(), "New deck") {
 		t.Errorf("lowercase n should not open the deck-name input, got:\n%s", m.View())
+	}
+}
+
+// TestPickerRefreshUpdatesDueCounts verifies that a RefreshMsg rebuilds the
+// deck list with the due-counts returned by the refresh function.
+func TestPickerRefreshUpdatesDueCounts(t *testing.T) {
+	decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 2}}
+	refreshed := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 9}}
+	m := tui.NewPickerModel(decks, nil, tui.WithRefresh(func() []tui.DeckEntry {
+		return refreshed
+	}))
+	if !strings.Contains(m.View(), "2 cards due") {
+		t.Fatalf("picker should start with the original due count, got:\n%s", m.View())
+	}
+
+	updated, _ := m.Update(tui.RefreshMsg{})
+	m = asPicker(updated)
+	if !strings.Contains(m.View(), "9 cards due") {
+		t.Errorf("RefreshMsg should rebuild the list with current due counts, got:\n%s", m.View())
+	}
+}
+
+// TestPickerRefreshRebuildsDeckList verifies that a RefreshMsg picks up decks
+// that were created since the picker was built.
+func TestPickerRefreshRebuildsDeckList(t *testing.T) {
+	decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 1}}
+	refreshed := []tui.DeckEntry{
+		{Name: "french", Path: "/tmp/french", DueCount: 1},
+		{Name: "spanish", Path: "/tmp/spanish", DueCount: 4},
+	}
+	m := tui.NewPickerModel(decks, nil, tui.WithRefresh(func() []tui.DeckEntry {
+		return refreshed
+	}))
+
+	updated, _ := m.Update(tui.RefreshMsg{})
+	m = asPicker(updated)
+	if !strings.Contains(m.View(), "spanish") {
+		t.Errorf("refresh should add newly discovered decks, got:\n%s", m.View())
+	}
+}
+
+// TestPickerRefreshKeepsCursorOnSameDeck verifies that a refresh leaves the
+// cursor on the deck it was on, rather than jumping back to the top.
+func TestPickerRefreshKeepsCursorOnSameDeck(t *testing.T) {
+	decks := []tui.DeckEntry{
+		{Name: "french", Path: "/tmp/french", DueCount: 1},
+		{Name: "golang", Path: "/tmp/golang", DueCount: 1},
+	}
+	refreshed := []tui.DeckEntry{
+		{Name: "french", Path: "/tmp/french", DueCount: 1},
+		{Name: "golang", Path: "/tmp/golang", DueCount: 0},
+	}
+	m := tui.NewPickerModel(decks, nil, tui.WithRefresh(func() []tui.DeckEntry {
+		return refreshed
+	}))
+
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
+	m = asPicker(updated)
+	if m.SelectedIndex() != 1 {
+		t.Fatalf("cursor should be on golang before refresh, got %d", m.SelectedIndex())
+	}
+
+	updated, _ = m.Update(tui.RefreshMsg{})
+	m = asPicker(updated)
+	if m.SelectedIndex() != 1 {
+		t.Errorf("refresh should keep the cursor on golang, got index %d", m.SelectedIndex())
+	}
+}
+
+// TestPickerRefreshToZeroDecksShowsEmptyState verifies that refreshing when
+// every deck has been removed falls back to the empty-state message.
+func TestPickerRefreshToZeroDecksShowsEmptyState(t *testing.T) {
+	decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 1}}
+	m := tui.NewPickerModel(decks, nil, tui.WithRefresh(func() []tui.DeckEntry {
+		return nil
+	}))
+
+	updated, _ := m.Update(tui.RefreshMsg{})
+	m = asPicker(updated)
+	if !strings.Contains(m.View(), "No decks found") {
+		t.Errorf("refresh to zero decks should show the empty state, got:\n%s", m.View())
+	}
+}
+
+// TestPickerRefreshFromEmptyPopulatesList verifies that a RefreshMsg on an
+// empty picker discovers decks created since startup.
+func TestPickerRefreshFromEmptyPopulatesList(t *testing.T) {
+	refreshed := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 3}}
+	m := tui.NewPickerModel(nil, nil, tui.WithRefresh(func() []tui.DeckEntry {
+		return refreshed
+	}))
+
+	updated, _ := m.Update(tui.RefreshMsg{})
+	m = asPicker(updated)
+	if !strings.Contains(m.View(), "french") {
+		t.Errorf("refresh should populate a previously empty picker, got:\n%s", m.View())
+	}
+}
+
+// TestPickerRefreshWithoutFuncIsNoop verifies that a RefreshMsg is harmless
+// when no refresh function was configured.
+func TestPickerRefreshWithoutFuncIsNoop(t *testing.T) {
+	decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 2}}
+	m := tui.NewPickerModel(decks, nil)
+
+	updated, cmd := m.Update(tui.RefreshMsg{})
+	m = asPicker(updated)
+	if cmd != nil {
+		t.Errorf("RefreshMsg without a refresh func should produce no command")
+	}
+	if !strings.Contains(m.View(), "2 cards due") {
+		t.Errorf("RefreshMsg without a refresh func should leave the list unchanged, got:\n%s", m.View())
+	}
+}
+
+// TestPickerShortHelpListsNewCardAndDeckKeys verifies that the picker's short
+// help registers the n (new card) and N (new deck) keybindings.
+func TestPickerShortHelpListsNewCardAndDeckKeys(t *testing.T) {
+	decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 2}}
+	m := tui.NewPickerModel(decks, nil)
+	// Widen the picker so the short help is not truncated.
+	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m = asPicker(updated)
+
+	view := m.View()
+	if !strings.Contains(view, "new card") {
+		t.Errorf("picker help should list the 'n' new-card binding, got:\n%s", view)
+	}
+	if !strings.Contains(view, "new deck") {
+		t.Errorf("picker help should list the 'N' new-deck binding, got:\n%s", view)
+	}
+}
+
+// TestPickerHelpTogglesOnQuestionMark verifies that pressing '?' expands and
+// then collapses the picker's help view.
+func TestPickerHelpTogglesOnQuestionMark(t *testing.T) {
+	decks := []tui.DeckEntry{{Name: "french", Path: "/tmp/french", DueCount: 2}}
+	m := tui.NewPickerModel(decks, nil)
+	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m = asPicker(updated)
+	collapsed := m.View()
+
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	m = asPicker(updated)
+	expanded := m.View()
+	if expanded == collapsed {
+		t.Fatalf("pressing ? should toggle the help view, but View() was unchanged")
+	}
+	if !strings.Contains(expanded, "review deck") {
+		t.Errorf("expanded help should list every keybinding, got:\n%s", expanded)
+	}
+
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	m = asPicker(updated)
+	if m.View() != collapsed {
+		t.Errorf("pressing ? again should restore the collapsed help view")
 	}
 }

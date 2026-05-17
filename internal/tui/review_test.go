@@ -95,6 +95,50 @@ func TestReviewQuitOnQWhenDone(t *testing.T) {
 	}
 }
 
+// TestReviewQuitOnCtrlC verifies that Ctrl+C quits the review session
+// unconditionally — from the front side, the back side, the quit-confirmation
+// prompt, and the help overlay. In raw mode the terminal delivers Ctrl+C as a
+// key, so the model must translate it into tea.Quit itself.
+func TestReviewQuitOnCtrlC(t *testing.T) {
+	ctrlC := tea.KeyMsg{Type: tea.KeyCtrlC}
+
+	t.Run("front side", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		if _, cmd := m.Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the front side")
+		}
+	})
+
+	t.Run("back side", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+		if _, cmd := asReview(updated).Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the back side")
+		}
+	})
+
+	t.Run("quit-confirmation prompt", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+		updated, _ = asReview(updated).Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+		if _, cmd := asReview(updated).Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should bypass the quit-confirmation prompt and quit")
+		}
+	})
+
+	t.Run("help overlay", func(t *testing.T) {
+		items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+		m := tui.NewReviewModel(items, fakeRateFunc, tui.WithRenderStyle("dark"))
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+		if _, cmd := asReview(updated).Update(ctrlC); cmd == nil {
+			t.Error("ctrl+c should quit from the help overlay")
+		}
+	})
+}
+
 // fakeRateFunc is a stub RateFunc that returns fixed interval previews for
 // every rating, making tests deterministic and fast.
 func fakeRateFunc(item *deck.ReviewItem, rating int, now time.Time) (fsrs.CardState, []fsrs.IntervalPreview, store.LogEntry, error) {
@@ -827,5 +871,67 @@ func TestReviewModelDefaultStyleIsAuto(t *testing.T) {
 	m := tui.NewReviewModel(items, nil)
 	if m.RenderStyle() != "auto" {
 		t.Errorf("RenderStyle() = %q, want %q (default)", m.RenderStyle(), "auto")
+	}
+}
+
+// TestReviewQuitReturnsToPicker verifies that quitting a review session that
+// was launched from the picker hands control back to the picker and emits a
+// RefreshMsg so its due-counts can be rebuilt.
+func TestReviewQuitReturnsToPicker(t *testing.T) {
+	picker := tui.NewPickerModel([]tui.DeckEntry{{Name: "french", Path: "/tmp/french"}}, nil)
+	items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+	m := tui.NewReviewModel(items, fakeRateFunc, tui.WithReturnModel(picker))
+
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	if _, ok := updated.(tui.PickerModel); !ok {
+		t.Fatalf("quitting a picker-launched review should return the PickerModel, got %T", updated)
+	}
+	if cmd == nil {
+		t.Fatal("returning to the picker should emit a command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("returning to the picker should emit a RefreshMsg, got %T", cmd())
+	}
+}
+
+// TestReviewCompletionReturnsToPicker verifies that finishing every card in a
+// picker-launched session and pressing Enter on the summary returns to the
+// picker with a RefreshMsg.
+func TestReviewCompletionReturnsToPicker(t *testing.T) {
+	picker := tui.NewPickerModel([]tui.DeckEntry{{Name: "french", Path: "/tmp/french"}}, nil)
+	items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+	m := tui.NewReviewModel(items, fakeRateFunc, tui.WithReturnModel(picker))
+
+	// Flip and rate the only card so the session ends.
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	m = asReview(updated)
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'3'}})
+	m = asReview(updated)
+
+	back, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if _, ok := back.(tui.PickerModel); !ok {
+		t.Fatalf("finishing a picker-launched review should return the PickerModel, got %T", back)
+	}
+	if cmd == nil {
+		t.Fatal("finishing a picker-launched review should emit a command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("finishing a picker-launched review should emit a RefreshMsg, got %T", cmd())
+	}
+}
+
+// TestReviewQuitWithoutReturnModelStillQuits verifies that a standalone review
+// session (one not launched from the picker) quits the program on 'q' rather
+// than trying to return anywhere.
+func TestReviewQuitWithoutReturnModelStillQuits(t *testing.T) {
+	items := []deck.ReviewItem{basicItem("1", "Q", "A")}
+	m := tui.NewReviewModel(items, fakeRateFunc)
+
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	if _, ok := updated.(tui.ReviewModel); !ok {
+		t.Fatalf("a standalone review should not return a different model, got %T", updated)
+	}
+	if cmd == nil {
+		t.Error("a standalone review should still emit tea.Quit on q")
 	}
 }
