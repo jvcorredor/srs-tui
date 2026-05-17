@@ -141,6 +141,34 @@ func TestTypeSelectCOpensClozeForm(t *testing.T) {
 	}
 }
 
+// TestTypeSelectEscRequestsPickerRefresh verifies that cancelling card
+// creation on the type-selection screen asks the picker to refresh its
+// deck list and due-counts.
+func TestTypeSelectEscRequestsPickerRefresh(t *testing.T) {
+	cc, _ := openTypeSelect(t, "french")
+	_, cmd := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if cmd == nil {
+		t.Fatal("Esc on type-selection should emit a refresh command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("Esc on type-selection should emit a RefreshMsg, got %T", cmd())
+	}
+}
+
+// TestCardFormEscRequestsPickerRefresh verifies that leaving the basic form
+// asks the picker to refresh, so cards just created are reflected in the
+// due-counts.
+func TestCardFormEscRequestsPickerRefresh(t *testing.T) {
+	cc, _ := openBasicForm(t, "french")
+	_, cmd := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if cmd == nil {
+		t.Fatal("Esc on the basic form should emit a refresh command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("Esc on the basic form should emit a RefreshMsg, got %T", cmd())
+	}
+}
+
 // TestCardFormSlugPreview verifies that the slug preview line updates below
 // the Name field as the user types.
 func TestCardFormSlugPreview(t *testing.T) {
@@ -618,5 +646,19 @@ func TestClozeFormEscReturnsToPicker(t *testing.T) {
 	updated, _ := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if _, ok := updated.(tui.PickerModel); !ok {
 		t.Errorf("Esc on the cloze form should return PickerModel, got %T", updated)
+	}
+}
+
+// TestClozeFormEscRequestsPickerRefresh verifies that leaving the cloze form
+// asks the picker to refresh, so cards just created are reflected in the
+// due-counts.
+func TestClozeFormEscRequestsPickerRefresh(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	_, cmd := cc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if cmd == nil {
+		t.Fatal("Esc on the cloze form should emit a refresh command")
+	}
+	if _, ok := cmd().(tui.RefreshMsg); !ok {
+		t.Errorf("Esc on the cloze form should emit a RefreshMsg, got %T", cmd())
 	}
 }
