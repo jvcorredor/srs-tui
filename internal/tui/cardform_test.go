@@ -689,3 +689,94 @@ func TestClozeFormEscRequestsPickerRefresh(t *testing.T) {
 		t.Errorf("Esc on the cloze form should emit a RefreshMsg, got %T", cmd())
 	}
 }
+
+// openSizedBasicForm builds a picker, feeds it a WindowSizeMsg, then opens the
+// basic-card form — exercising the path where the terminal size is known
+// before the card form is entered.
+func openSizedBasicForm(t *testing.T, w, h int) tui.CardCreateModel {
+	t.Helper()
+	root := t.TempDir()
+	deckPath := filepath.Join(root, "french")
+	if err := os.MkdirAll(deckPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	decks := []tui.DeckEntry{{Name: "french", Path: deckPath}}
+	p := tui.NewPickerModel(decks, nil, tui.WithDecksRoot(root))
+	updated, _ := p.Update(tea.WindowSizeMsg{Width: w, Height: h})
+	picker := asPicker(updated)
+	updated, _ = picker.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	cc := asCardCreate(t, updated)
+	updated, _ = cc.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
+	return asCardCreate(t, updated)
+}
+
+// TestCardFormAdoptsPickerSizeOnEntry verifies that a card form opened from a
+// picker that has already seen a WindowSizeMsg is sized from that terminal
+// size, rather than the construction-time defaults.
+func TestCardFormAdoptsPickerSizeOnEntry(t *testing.T) {
+	cc := openSizedBasicForm(t, 120, 50)
+
+	w, h := cc.AreaSize("front")
+	if w <= 60 || h <= 6 {
+		t.Errorf("front area should adopt the picker's 120x50 size on entry; got %dx%d (still at defaults)", w, h)
+	}
+	bw, bh := cc.AreaSize("back")
+	if bw != w || bh != h {
+		t.Errorf("front and back areas should be sized identically; got front %dx%d, back %dx%d", w, h, bw, bh)
+	}
+}
+
+// TestCardFormResizeGrowsTextAreas verifies that a WindowSizeMsg delivered to
+// the form enlarges the Front/Back text areas in step with the terminal.
+func TestCardFormResizeGrowsTextAreas(t *testing.T) {
+	cc, _ := openBasicForm(t, "french")
+	smallW, smallH := cc.AreaSize("front")
+
+	updated, _ := cc.Update(tea.WindowSizeMsg{Width: 140, Height: 60})
+	cc = asCardCreate(t, updated)
+	bigW, bigH := cc.AreaSize("front")
+
+	if bigW <= smallW {
+		t.Errorf("widening the terminal should widen the front area; got %d then %d", smallW, bigW)
+	}
+	if bigH <= smallH {
+		t.Errorf("a taller terminal should grow the front area height; got %d then %d", smallH, bigH)
+	}
+}
+
+// TestCardFormResizeRespectsMinimums verifies that shrinking the terminal past
+// the form's usable floor clamps the text areas: two terminals both well below
+// the minimum produce the same, still-usable area size rather than collapsing
+// further with the terminal.
+func TestCardFormResizeRespectsMinimums(t *testing.T) {
+	cc, _ := openBasicForm(t, "french")
+
+	updated, _ := cc.Update(tea.WindowSizeMsg{Width: 20, Height: 8})
+	tinyW, tinyH := asCardCreate(t, updated).AreaSize("front")
+
+	updated, _ = cc.Update(tea.WindowSizeMsg{Width: 8, Height: 3})
+	tinierW, tinierH := asCardCreate(t, updated).AreaSize("front")
+
+	if tinyW != tinierW || tinyH != tinierH {
+		t.Errorf("text area should clamp at a floor; 20x8 gave %dx%d but 8x3 gave %dx%d",
+			tinyW, tinyH, tinierW, tinierH)
+	}
+	if tinyW < 30 || tinyH < 3 {
+		t.Errorf("clamped text area should stay usable; got %dx%d", tinyW, tinyH)
+	}
+}
+
+// TestClozeFormResizesBodyArea verifies that a WindowSizeMsg also resizes the
+// cloze form's single Body text area.
+func TestClozeFormResizesBodyArea(t *testing.T) {
+	cc, _ := openClozeForm(t, "french")
+	smallW, smallH := cc.AreaSize("body")
+
+	updated, _ := cc.Update(tea.WindowSizeMsg{Width: 130, Height: 55})
+	cc = asCardCreate(t, updated)
+	bigW, bigH := cc.AreaSize("body")
+
+	if bigW <= smallW || bigH <= smallH {
+		t.Errorf("resizing should grow the body area; got %dx%d then %dx%d", smallW, smallH, bigW, bigH)
+	}
+}
