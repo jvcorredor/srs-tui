@@ -34,6 +34,15 @@ export default defineConfig({
 						{ slug: 'quick-start' },
 					],
 				},
+				{
+					label: 'Reference',
+					items: [
+						{ slug: 'reference/cli' },
+						{ slug: 'reference/card-format' },
+						{ slug: 'reference/configuration' },
+						{ slug: 'reference/scheduling' },
+					],
+				},
 			],
 		}),
 	],
