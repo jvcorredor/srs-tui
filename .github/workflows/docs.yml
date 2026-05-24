@@ -55,7 +55,7 @@ jobs:
         run: yarn build
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           # Path is relative to the repository root, not the job working dir.
           path: docs/dist
