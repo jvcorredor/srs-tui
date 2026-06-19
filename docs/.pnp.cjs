@@ -1720,7 +1720,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "vite",\
-      "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"\
+      "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.5"\
     ],\
     [\
       "vitefu",\
@@ -3337,7 +3337,7 @@ const RAW_RUNTIME_STATE =
           ["unist-util-visit", "npm:5.1.0"],\
           ["unstorage", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.17.5"],\
           ["vfile", "npm:6.0.3"],\
-          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"],\
+          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.5"],\
           ["vitefu", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.1.3"],\
           ["xxhash-wasm", "npm:1.1.0"],\
           ["yargs-parser", "npm:22.0.0"],\
@@ -6850,15 +6850,15 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["vite", [\
-      ["npm:7.3.3", {\
-        "packageLocation": "./.yarn/cache/vite-npm-7.3.3-85845a2842-44fed2591d.zip/node_modules/vite/",\
+      ["npm:7.3.5", {\
+        "packageLocation": "./.yarn/cache/vite-npm-7.3.5-7e5ada74fe-4ad700649e.zip/node_modules/vite/",\
         "packageDependencies": [\
-          ["vite", "npm:7.3.3"]\
+          ["vite", "npm:7.3.5"]\
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3", {\
-        "packageLocation": "./.yarn/__virtual__/vite-virtual-10960678c4/0/cache/vite-npm-7.3.3-85845a2842-44fed2591d.zip/node_modules/vite/",\
+      ["virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.5", {\
+        "packageLocation": "./.yarn/__virtual__/vite-virtual-5c55dc4106/0/cache/vite-npm-7.3.5-7e5ada74fe-4ad700649e.zip/node_modules/vite/",\
         "packageDependencies": [\
           ["@types/jiti", null],\
           ["@types/less", null],\
@@ -6887,7 +6887,7 @@ const RAW_RUNTIME_STATE =
           ["terser", null],\
           ["tinyglobby", "npm:0.2.16"],\
           ["tsx", null],\
-          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"],\
+          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.5"],\
           ["yaml", null]\
         ],\
         "packagePeers": [\
@@ -6928,7 +6928,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/__virtual__/vitefu-virtual-f8c6ac2220/0/cache/vitefu-npm-1.1.3-3d2b2881b0-6cfcd52a17.zip/node_modules/vitefu/",\
         "packageDependencies": [\
           ["@types/vite", null],\
-          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"],\
+          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.5"],\
           ["vitefu", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.1.3"]\
         ],\
         "packagePeers": [\
