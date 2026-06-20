@@ -28,7 +28,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "@astrojs/internal-helpers",\
-      "npm:0.9.1"\
+      "npm:0.10.0"\
     ],\
     [\
       "@astrojs/markdown-remark",\
@@ -364,7 +364,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "@rollup/pluginutils",\
-      "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:5.3.0"\
+      "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:5.3.0"\
     ],\
     [\
       "@rollup/rollup-android-arm-eabi",\
@@ -588,7 +588,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "astro",\
-      "npm:6.3.3"\
+      "npm:6.4.6"\
     ],\
     [\
       "astro-expressive-code",\
@@ -1700,7 +1700,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "unstorage",\
-      "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.17.5"\
+      "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.17.5"\
     ],\
     [\
       "util-deprecate",\
@@ -1720,11 +1720,11 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "vite",\
-      "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"\
+      "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:7.3.3"\
     ],\
     [\
       "vitefu",\
-      "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.1.3"\
+      "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.1.3"\
     ],\
     [\
       "web-namespaces",\
@@ -1769,7 +1769,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./",\
         "packageDependencies": [\
           ["@astrojs/starlight", "virtual:8b18124505e789dfa0dc64ef2b3111bb7222340ceae4f8b472507ee4a6a5460fb7582f0952378d073d2c1d5402301358bd99e573be1796b76c69381eb67542c9#npm:0.38.5"],\
-          ["astro", "npm:6.3.3"],\
+          ["astro", "npm:6.4.6"],\
           ["sharp", "npm:0.34.5"],\
           ["srs-tui-docs", "workspace:."]\
         ],\
@@ -1786,6 +1786,21 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@astrojs/internal-helpers", [\
+      ["npm:0.10.0", {\
+        "packageLocation": "./.yarn/cache/@astrojs-internal-helpers-npm-0.10.0-c31e5119a5-e6729142b6.zip/node_modules/@astrojs/internal-helpers/",\
+        "packageDependencies": [\
+          ["@astrojs/internal-helpers", "npm:0.10.0"],\
+          ["@types/hast", "npm:3.0.4"],\
+          ["@types/mdast", "npm:4.0.4"],\
+          ["js-yaml", "npm:4.1.1"],\
+          ["picomatch", "npm:4.0.4"],\
+          ["retext-smartypants", "npm:6.2.0"],\
+          ["shiki", "npm:4.0.2"],\
+          ["smol-toml", "npm:1.6.1"],\
+          ["unified", "npm:11.0.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
       ["npm:0.9.1", {\
         "packageLocation": "./.yarn/cache/@astrojs-internal-helpers-npm-0.9.1-f4d0ebe2b1-013453dc19.zip/node_modules/@astrojs/internal-helpers/",\
         "packageDependencies": [\
@@ -1823,6 +1838,30 @@ const RAW_RUNTIME_STATE =
           ["vfile", "npm:6.0.3"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:7.2.0", {\
+        "packageLocation": "./.yarn/cache/@astrojs-markdown-remark-npm-7.2.0-0ce763eebd-4332f03768.zip/node_modules/@astrojs/markdown-remark/",\
+        "packageDependencies": [\
+          ["@astrojs/internal-helpers", "npm:0.10.0"],\
+          ["@astrojs/markdown-remark", "npm:7.2.0"],\
+          ["@astrojs/prism", "npm:4.0.2"],\
+          ["github-slugger", "npm:2.0.0"],\
+          ["hast-util-from-html", "npm:2.0.3"],\
+          ["hast-util-to-text", "npm:4.0.2"],\
+          ["mdast-util-definitions", "npm:6.0.0"],\
+          ["rehype-raw", "npm:7.0.0"],\
+          ["rehype-stringify", "npm:10.0.1"],\
+          ["remark-gfm", "npm:4.0.1"],\
+          ["remark-parse", "npm:11.0.0"],\
+          ["remark-rehype", "npm:11.1.2"],\
+          ["remark-smartypants", "npm:3.0.2"],\
+          ["unified", "npm:11.0.5"],\
+          ["unist-util-remove-position", "npm:5.0.0"],\
+          ["unist-util-visit", "npm:5.1.0"],\
+          ["unist-util-visit-parents", "npm:6.0.2"],\
+          ["vfile", "npm:6.0.3"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@astrojs/mdx", [\
@@ -1841,7 +1880,7 @@ const RAW_RUNTIME_STATE =
           ["@mdx-js/mdx", "npm:3.1.1"],\
           ["@types/astro", null],\
           ["acorn", "npm:8.16.0"],\
-          ["astro", "npm:6.3.3"],\
+          ["astro", "npm:6.4.6"],\
           ["es-module-lexer", "npm:2.1.0"],\
           ["estree-util-visit", "npm:2.0.0"],\
           ["hast-util-to-html", "npm:9.0.5"],\
@@ -1902,7 +1941,7 @@ const RAW_RUNTIME_STATE =
           ["@types/hast", "npm:3.0.4"],\
           ["@types/js-yaml", "npm:4.0.9"],\
           ["@types/mdast", "npm:4.0.4"],\
-          ["astro", "npm:6.3.3"],\
+          ["astro", "npm:6.4.6"],\
           ["astro-expressive-code", "virtual:8c74bd17340aa75b7b9ed44d4a16bc77c157535f4c43b14b5bb58347c195294c5fcdc167e74f1a05d50504a49ed68e67c0e762001d9a18528fb2173f3ae84934#npm:0.42.0"],\
           ["bcp-47", "npm:2.1.0"],\
           ["hast-util-from-html", "npm:2.0.3"],\
@@ -2708,10 +2747,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:5.3.0", {\
-        "packageLocation": "./.yarn/__virtual__/@rollup-pluginutils-virtual-7a190d3a21/0/cache/@rollup-pluginutils-npm-5.3.0-41141e497e-001834bf62.zip/node_modules/@rollup/pluginutils/",\
+      ["virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:5.3.0", {\
+        "packageLocation": "./.yarn/__virtual__/@rollup-pluginutils-virtual-9a9c74e010/0/cache/@rollup-pluginutils-npm-5.3.0-41141e497e-001834bf62.zip/node_modules/@rollup/pluginutils/",\
         "packageDependencies": [\
-          ["@rollup/pluginutils", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:5.3.0"],\
+          ["@rollup/pluginutils", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:5.3.0"],\
           ["@types/estree", "npm:1.0.9"],\
           ["@types/rollup", null],\
           ["estree-walker", "npm:2.0.2"],\
@@ -3282,19 +3321,19 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["astro", [\
-      ["npm:6.3.3", {\
-        "packageLocation": "./.yarn/cache/astro-npm-6.3.3-0ab300ee56-13d04e75d0.zip/node_modules/astro/",\
+      ["npm:6.4.6", {\
+        "packageLocation": "./.yarn/cache/astro-npm-6.4.6-be2e07e6aa-f66c80e88a.zip/node_modules/astro/",\
         "packageDependencies": [\
           ["@astrojs/compiler", "npm:4.0.0"],\
-          ["@astrojs/internal-helpers", "npm:0.9.1"],\
-          ["@astrojs/markdown-remark", "npm:7.1.2"],\
+          ["@astrojs/internal-helpers", "npm:0.10.0"],\
+          ["@astrojs/markdown-remark", "npm:7.2.0"],\
           ["@astrojs/telemetry", "npm:3.3.2"],\
           ["@capsizecss/unpack", "npm:4.0.0"],\
           ["@clack/prompts", "npm:1.4.0"],\
           ["@oslojs/encoding", "npm:1.1.0"],\
-          ["@rollup/pluginutils", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:5.3.0"],\
+          ["@rollup/pluginutils", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:5.3.0"],\
           ["aria-query", "npm:5.3.2"],\
-          ["astro", "npm:6.3.3"],\
+          ["astro", "npm:6.4.6"],\
           ["axobject-query", "npm:4.1.0"],\
           ["ci-info", "npm:4.4.0"],\
           ["clsx", "npm:2.1.1"],\
@@ -3335,10 +3374,10 @@ const RAW_RUNTIME_STATE =
           ["ultrahtml", "npm:1.6.0"],\
           ["unifont", "npm:0.7.4"],\
           ["unist-util-visit", "npm:5.1.0"],\
-          ["unstorage", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.17.5"],\
+          ["unstorage", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.17.5"],\
           ["vfile", "npm:6.0.3"],\
-          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"],\
-          ["vitefu", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.1.3"],\
+          ["vite", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:7.3.3"],\
+          ["vitefu", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.1.3"],\
           ["xxhash-wasm", "npm:1.1.0"],\
           ["yargs-parser", "npm:22.0.0"],\
           ["zod", "npm:4.4.3"]\
@@ -3358,7 +3397,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/__virtual__/astro-expressive-code-virtual-f220cc8c17/0/cache/astro-expressive-code-npm-0.42.0-d20545eb0d-8e26b3ff33.zip/node_modules/astro-expressive-code/",\
         "packageDependencies": [\
           ["@types/astro", null],\
-          ["astro", "npm:6.3.3"],\
+          ["astro", "npm:6.4.6"],\
           ["astro-expressive-code", "virtual:8c74bd17340aa75b7b9ed44d4a16bc77c157535f4c43b14b5bb58347c195294c5fcdc167e74f1a05d50504a49ed68e67c0e762001d9a18528fb2173f3ae84934#npm:0.42.0"],\
           ["rehype-expressive-code", "npm:0.42.0"]\
         ],\
@@ -6377,7 +6416,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./",\
         "packageDependencies": [\
           ["@astrojs/starlight", "virtual:8b18124505e789dfa0dc64ef2b3111bb7222340ceae4f8b472507ee4a6a5460fb7582f0952378d073d2c1d5402301358bd99e573be1796b76c69381eb67542c9#npm:0.38.5"],\
-          ["astro", "npm:6.3.3"],\
+          ["astro", "npm:6.4.6"],\
           ["sharp", "npm:0.34.5"],\
           ["srs-tui-docs", "workspace:."]\
         ],\
@@ -6713,8 +6752,8 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.17.5", {\
-        "packageLocation": "./.yarn/__virtual__/unstorage-virtual-78da260cc4/0/cache/unstorage-npm-1.17.5-2d51bd371c-52bc07d095.zip/node_modules/unstorage/",\
+      ["virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.17.5", {\
+        "packageLocation": "./.yarn/__virtual__/unstorage-virtual-d8ad613a73/0/cache/unstorage-npm-1.17.5-2d51bd371c-52bc07d095.zip/node_modules/unstorage/",\
         "packageDependencies": [\
           ["@azure/app-configuration", null],\
           ["@azure/cosmos", null],\
@@ -6761,7 +6800,7 @@ const RAW_RUNTIME_STATE =
           ["node-fetch-native", "npm:1.6.7"],\
           ["ofetch", "npm:1.5.1"],\
           ["ufo", "npm:1.6.4"],\
-          ["unstorage", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.17.5"],\
+          ["unstorage", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.17.5"],\
           ["uploadthing", null]\
         ],\
         "packagePeers": [\
@@ -6857,8 +6896,8 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3", {\
-        "packageLocation": "./.yarn/__virtual__/vite-virtual-10960678c4/0/cache/vite-npm-7.3.3-85845a2842-44fed2591d.zip/node_modules/vite/",\
+      ["virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:7.3.3", {\
+        "packageLocation": "./.yarn/__virtual__/vite-virtual-8a48622ce8/0/cache/vite-npm-7.3.3-85845a2842-44fed2591d.zip/node_modules/vite/",\
         "packageDependencies": [\
           ["@types/jiti", null],\
           ["@types/less", null],\
@@ -6887,7 +6926,7 @@ const RAW_RUNTIME_STATE =
           ["terser", null],\
           ["tinyglobby", "npm:0.2.16"],\
           ["tsx", null],\
-          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"],\
+          ["vite", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:7.3.3"],\
           ["yaml", null]\
         ],\
         "packagePeers": [\
@@ -6924,12 +6963,12 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.1.3", {\
-        "packageLocation": "./.yarn/__virtual__/vitefu-virtual-f8c6ac2220/0/cache/vitefu-npm-1.1.3-3d2b2881b0-6cfcd52a17.zip/node_modules/vitefu/",\
+      ["virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.1.3", {\
+        "packageLocation": "./.yarn/__virtual__/vitefu-virtual-b1f84033bc/0/cache/vitefu-npm-1.1.3-3d2b2881b0-6cfcd52a17.zip/node_modules/vitefu/",\
         "packageDependencies": [\
           ["@types/vite", null],\
-          ["vite", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:7.3.3"],\
-          ["vitefu", "virtual:0ab300ee56169c7e6baf8aea0f37de69d8f0b8cae5e93519c17e0f37c26581668e4984944001addb05d0e2b3807dd692ddc830865b480ca7e2de4a9cc8d0fd12#npm:1.1.3"]\
+          ["vite", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:7.3.3"],\
+          ["vitefu", "virtual:be2e07e6aa9f3b057937693e46644704c25835b41c82b8b7c2816f0792cefd65114c34fdf0dbe4995bc03e65a46fdcb734a13f7e85b838e92ba3f0753e4398a7#npm:1.1.3"]\
         ],\
         "packagePeers": [\
           "@types/vite",\
