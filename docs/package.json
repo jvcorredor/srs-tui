@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.38.0",
-    "astro": "^6.0.0",
+    "astro": "^7.1.0",
     "sharp": "^0.34.0"
   },
   "packageManager": "yarn@4.14.1"
