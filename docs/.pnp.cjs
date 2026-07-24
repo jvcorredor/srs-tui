@@ -1596,7 +1596,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "svgo",\
-      "npm:4.0.1"\
+      "npm:4.0.2"\
     ],\
     [\
       "tar",\
@@ -3328,7 +3328,7 @@ const RAW_RUNTIME_STATE =
           ["sharp", "npm:0.34.5"],\
           ["shiki", "npm:4.0.2"],\
           ["smol-toml", "npm:1.6.1"],\
-          ["svgo", "npm:4.0.1"],\
+          ["svgo", "npm:4.0.2"],\
           ["tinyclip", "npm:0.1.12"],\
           ["tinyexec", "npm:1.1.2"],\
           ["tinyglobby", "npm:0.2.16"],\
@@ -6425,8 +6425,8 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["svgo", [\
-      ["npm:4.0.1", {\
-        "packageLocation": "./.yarn/cache/svgo-npm-4.0.1-262aa771e6-f61f9957b4.zip/node_modules/svgo/",\
+      ["npm:4.0.2", {\
+        "packageLocation": "./.yarn/cache/svgo-npm-4.0.2-6a6f83b4dd-d58c9446d2.zip/node_modules/svgo/",\
         "packageDependencies": [\
           ["commander", "npm:11.1.0"],\
           ["css-select", "npm:5.2.2"],\
@@ -6435,7 +6435,7 @@ const RAW_RUNTIME_STATE =
           ["csso", "npm:5.0.5"],\
           ["picocolors", "npm:1.1.1"],\
           ["sax", "npm:1.6.0"],\
-          ["svgo", "npm:4.0.1"]\
+          ["svgo", "npm:4.0.2"]\
         ],\
         "linkType": "HARD"\
       }]\
