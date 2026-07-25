@@ -227,6 +227,10 @@ const RAW_RUNTIME_STATE =
       "npm:0.34.5"\
     ],\
     [\
+      "@img/sharp-freebsd-wasm32",\
+      "npm:0.35.0"\
+    ],\
+    [\
       "@img/sharp-libvips-darwin-arm64",\
       "npm:1.2.4"\
     ],\
@@ -300,7 +304,11 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "@img/sharp-wasm32",\
-      "npm:0.34.5"\
+      "npm:0.35.0"\
+    ],\
+    [\
+      "@img/sharp-webcontainers-wasm32",\
+      "npm:0.35.0"\
     ],\
     [\
       "@img/sharp-win32-arm64",\
@@ -1548,7 +1556,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "sharp",\
-      "npm:0.34.5"\
+      "npm:0.35.0"\
     ],\
     [\
       "shiki",\
@@ -1770,7 +1778,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@astrojs/starlight", "virtual:8b18124505e789dfa0dc64ef2b3111bb7222340ceae4f8b472507ee4a6a5460fb7582f0952378d073d2c1d5402301358bd99e573be1796b76c69381eb67542c9#npm:0.38.5"],\
           ["astro", "npm:6.3.3"],\
-          ["sharp", "npm:0.34.5"],\
+          ["sharp", "npm:0.35.0"],\
           ["srs-tui-docs", "workspace:."]\
         ],\
         "linkType": "SOFT"\
@@ -2042,6 +2050,14 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/@emnapi-runtime-npm-1.10.0-4648518988-953f14991d.zip/node_modules/@emnapi/runtime/",\
         "packageDependencies": [\
           ["@emnapi/runtime", "npm:1.10.0"],\
+          ["tslib", "npm:2.8.1"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.11.3", {\
+        "packageLocation": "./.yarn/cache/@emnapi-runtime-npm-1.11.3-92f9e84cee-a00f1020fe.zip/node_modules/@emnapi/runtime/",\
+        "packageDependencies": [\
+          ["@emnapi/runtime", "npm:1.11.3"],\
           ["tslib", "npm:2.8.1"]\
         ],\
         "linkType": "HARD"\
@@ -2347,6 +2363,14 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-libvips-darwin-arm64", "npm:1.2.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-darwin-arm64-npm-0.35.0-6df3a01dc6/node_modules/@img/sharp-darwin-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-darwin-arm64", "npm:0.35.0"],\
+          ["@img/sharp-libvips-darwin-arm64", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-darwin-x64", [\
@@ -2355,6 +2379,24 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@img/sharp-darwin-x64", "npm:0.34.5"],\
           ["@img/sharp-libvips-darwin-x64", "npm:1.2.4"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-darwin-x64-npm-0.35.0-074107a640/node_modules/@img/sharp-darwin-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-darwin-x64", "npm:0.35.0"],\
+          ["@img/sharp-libvips-darwin-x64", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@img/sharp-freebsd-wasm32", [\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-freebsd-wasm32-npm-0.35.0-2a27d9388b/node_modules/@img/sharp-freebsd-wasm32/",\
+        "packageDependencies": [\
+          ["@img/sharp-freebsd-wasm32", "npm:0.35.0"],\
+          ["@img/sharp-wasm32", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2366,6 +2408,13 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-libvips-darwin-arm64", "npm:1.2.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-darwin-arm64-npm-1.3.0-259c8661fb/node_modules/@img/sharp-libvips-darwin-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-darwin-arm64", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-libvips-darwin-x64", [\
@@ -2373,6 +2422,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-darwin-x64-npm-1.2.4-8eefe980b0/node_modules/@img/sharp-libvips-darwin-x64/",\
         "packageDependencies": [\
           ["@img/sharp-libvips-darwin-x64", "npm:1.2.4"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-darwin-x64-npm-1.3.0-de74f786c2/node_modules/@img/sharp-libvips-darwin-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-darwin-x64", "npm:1.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2384,6 +2440,13 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-libvips-linux-arm", "npm:1.2.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-arm-npm-1.3.0-94d9b7512d/node_modules/@img/sharp-libvips-linux-arm/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-arm", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-libvips-linux-arm64", [\
@@ -2391,6 +2454,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-arm64-npm-1.2.4-df7b9ebec3/node_modules/@img/sharp-libvips-linux-arm64/",\
         "packageDependencies": [\
           ["@img/sharp-libvips-linux-arm64", "npm:1.2.4"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-arm64-npm-1.3.0-b4d12ded80/node_modules/@img/sharp-libvips-linux-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-arm64", "npm:1.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2402,6 +2472,13 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-libvips-linux-ppc64", "npm:1.2.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-ppc64-npm-1.3.0-22592d333d/node_modules/@img/sharp-libvips-linux-ppc64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-ppc64", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-libvips-linux-riscv64", [\
@@ -2409,6 +2486,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-riscv64-npm-1.2.4-185ba3695c/node_modules/@img/sharp-libvips-linux-riscv64/",\
         "packageDependencies": [\
           ["@img/sharp-libvips-linux-riscv64", "npm:1.2.4"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-riscv64-npm-1.3.0-3f7142625e/node_modules/@img/sharp-libvips-linux-riscv64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-riscv64", "npm:1.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2420,6 +2504,13 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-libvips-linux-s390x", "npm:1.2.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-s390x-npm-1.3.0-1b7fdc3bca/node_modules/@img/sharp-libvips-linux-s390x/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-s390x", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-libvips-linux-x64", [\
@@ -2427,6 +2518,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-x64-npm-1.2.4-105fd6d44d/node_modules/@img/sharp-libvips-linux-x64/",\
         "packageDependencies": [\
           ["@img/sharp-libvips-linux-x64", "npm:1.2.4"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linux-x64-npm-1.3.0-eaf69b157a/node_modules/@img/sharp-libvips-linux-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-x64", "npm:1.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2438,6 +2536,13 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-libvips-linuxmusl-arm64", "npm:1.2.4"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linuxmusl-arm64-npm-1.3.0-a0ad00a178/node_modules/@img/sharp-libvips-linuxmusl-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linuxmusl-arm64", "npm:1.3.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-libvips-linuxmusl-x64", [\
@@ -2445,6 +2550,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linuxmusl-x64-npm-1.2.4-8810e87949/node_modules/@img/sharp-libvips-linuxmusl-x64/",\
         "packageDependencies": [\
           ["@img/sharp-libvips-linuxmusl-x64", "npm:1.2.4"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.3.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-libvips-linuxmusl-x64-npm-1.3.0-d96d98872a/node_modules/@img/sharp-libvips-linuxmusl-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linuxmusl-x64", "npm:1.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2457,6 +2569,14 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-linux-arm", "npm:0.34.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linux-arm-npm-0.35.0-d39d3cdc0d/node_modules/@img/sharp-linux-arm/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-arm", "npm:1.3.0"],\
+          ["@img/sharp-linux-arm", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-linux-arm64", [\
@@ -2465,6 +2585,14 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@img/sharp-libvips-linux-arm64", "npm:1.2.4"],\
           ["@img/sharp-linux-arm64", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linux-arm64-npm-0.35.0-44016a80c7/node_modules/@img/sharp-linux-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-arm64", "npm:1.3.0"],\
+          ["@img/sharp-linux-arm64", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2477,6 +2605,14 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-linux-ppc64", "npm:0.34.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linux-ppc64-npm-0.35.0-f827dec1cc/node_modules/@img/sharp-linux-ppc64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-ppc64", "npm:1.3.0"],\
+          ["@img/sharp-linux-ppc64", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-linux-riscv64", [\
@@ -2485,6 +2621,14 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@img/sharp-libvips-linux-riscv64", "npm:1.2.4"],\
           ["@img/sharp-linux-riscv64", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linux-riscv64-npm-0.35.0-f0ddecedc2/node_modules/@img/sharp-linux-riscv64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-riscv64", "npm:1.3.0"],\
+          ["@img/sharp-linux-riscv64", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2497,6 +2641,14 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-linux-s390x", "npm:0.34.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linux-s390x-npm-0.35.0-8c401b4c3d/node_modules/@img/sharp-linux-s390x/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-s390x", "npm:1.3.0"],\
+          ["@img/sharp-linux-s390x", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-linux-x64", [\
@@ -2505,6 +2657,14 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@img/sharp-libvips-linux-x64", "npm:1.2.4"],\
           ["@img/sharp-linux-x64", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linux-x64-npm-0.35.0-e520a1dd59/node_modules/@img/sharp-linux-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linux-x64", "npm:1.3.0"],\
+          ["@img/sharp-linux-x64", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2517,6 +2677,14 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-linuxmusl-arm64", "npm:0.34.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linuxmusl-arm64-npm-0.35.0-06d0a5e308/node_modules/@img/sharp-linuxmusl-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linuxmusl-arm64", "npm:1.3.0"],\
+          ["@img/sharp-linuxmusl-arm64", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-linuxmusl-x64", [\
@@ -2525,6 +2693,14 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@img/sharp-libvips-linuxmusl-x64", "npm:1.2.4"],\
           ["@img/sharp-linuxmusl-x64", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-linuxmusl-x64-npm-0.35.0-d13e91987a/node_modules/@img/sharp-linuxmusl-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-libvips-linuxmusl-x64", "npm:1.3.0"],\
+          ["@img/sharp-linuxmusl-x64", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2537,6 +2713,24 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-wasm32", "npm:0.34.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-wasm32-npm-0.35.0-3a9cecc5bd/node_modules/@img/sharp-wasm32/",\
+        "packageDependencies": [\
+          ["@emnapi/runtime", "npm:1.11.3"],\
+          ["@img/sharp-wasm32", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@img/sharp-webcontainers-wasm32", [\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-webcontainers-wasm32-npm-0.35.0-992ba59a8c/node_modules/@img/sharp-webcontainers-wasm32/",\
+        "packageDependencies": [\
+          ["@img/sharp-wasm32", "npm:0.35.0"],\
+          ["@img/sharp-webcontainers-wasm32", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-win32-arm64", [\
@@ -2544,6 +2738,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-win32-arm64-npm-0.34.5-bb5628280c/node_modules/@img/sharp-win32-arm64/",\
         "packageDependencies": [\
           ["@img/sharp-win32-arm64", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-win32-arm64-npm-0.35.0-8355a9de38/node_modules/@img/sharp-win32-arm64/",\
+        "packageDependencies": [\
+          ["@img/sharp-win32-arm64", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2555,6 +2756,13 @@ const RAW_RUNTIME_STATE =
           ["@img/sharp-win32-ia32", "npm:0.34.5"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-win32-ia32-npm-0.35.0-b456eb0417/node_modules/@img/sharp-win32-ia32/",\
+        "packageDependencies": [\
+          ["@img/sharp-win32-ia32", "npm:0.35.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@img/sharp-win32-x64", [\
@@ -2562,6 +2770,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/@img-sharp-win32-x64-npm-0.34.5-105bbc4083/node_modules/@img/sharp-win32-x64/",\
         "packageDependencies": [\
           ["@img/sharp-win32-x64", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/@img-sharp-win32-x64-npm-0.35.0-458bccfe2e/node_modules/@img/sharp-win32-x64/",\
+        "packageDependencies": [\
+          ["@img/sharp-win32-x64", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -6259,6 +6474,13 @@ const RAW_RUNTIME_STATE =
           ["semver", "npm:7.8.0"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:7.8.5", {\
+        "packageLocation": "./.yarn/cache/semver-npm-7.8.5-785968bbf9-b1f3127a5b.zip/node_modules/semver/",\
+        "packageDependencies": [\
+          ["semver", "npm:7.8.5"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["sharp", [\
@@ -6293,6 +6515,41 @@ const RAW_RUNTIME_STATE =
           ["detect-libc", "npm:2.1.2"],\
           ["semver", "npm:7.8.0"],\
           ["sharp", "npm:0.34.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.35.0", {\
+        "packageLocation": "./.yarn/unplugged/sharp-npm-0.35.0-1074d65929/node_modules/sharp/",\
+        "packageDependencies": [\
+          ["@img/colour", "npm:1.1.0"],\
+          ["@img/sharp-darwin-arm64", "npm:0.35.0"],\
+          ["@img/sharp-darwin-x64", "npm:0.35.0"],\
+          ["@img/sharp-freebsd-wasm32", "npm:0.35.0"],\
+          ["@img/sharp-libvips-darwin-arm64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-darwin-x64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linux-arm", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linux-arm64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linux-ppc64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linux-riscv64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linux-s390x", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linux-x64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linuxmusl-arm64", "npm:1.3.0"],\
+          ["@img/sharp-libvips-linuxmusl-x64", "npm:1.3.0"],\
+          ["@img/sharp-linux-arm", "npm:0.35.0"],\
+          ["@img/sharp-linux-arm64", "npm:0.35.0"],\
+          ["@img/sharp-linux-ppc64", "npm:0.35.0"],\
+          ["@img/sharp-linux-riscv64", "npm:0.35.0"],\
+          ["@img/sharp-linux-s390x", "npm:0.35.0"],\
+          ["@img/sharp-linux-x64", "npm:0.35.0"],\
+          ["@img/sharp-linuxmusl-arm64", "npm:0.35.0"],\
+          ["@img/sharp-linuxmusl-x64", "npm:0.35.0"],\
+          ["@img/sharp-webcontainers-wasm32", "npm:0.35.0"],\
+          ["@img/sharp-win32-arm64", "npm:0.35.0"],\
+          ["@img/sharp-win32-ia32", "npm:0.35.0"],\
+          ["@img/sharp-win32-x64", "npm:0.35.0"],\
+          ["detect-libc", "npm:2.1.2"],\
+          ["semver", "npm:7.8.5"],\
+          ["sharp", "npm:0.35.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -6378,7 +6635,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@astrojs/starlight", "virtual:8b18124505e789dfa0dc64ef2b3111bb7222340ceae4f8b472507ee4a6a5460fb7582f0952378d073d2c1d5402301358bd99e573be1796b76c69381eb67542c9#npm:0.38.5"],\
           ["astro", "npm:6.3.3"],\
-          ["sharp", "npm:0.34.5"],\
+          ["sharp", "npm:0.35.0"],\
           ["srs-tui-docs", "workspace:."]\
         ],\
         "linkType": "SOFT"\
