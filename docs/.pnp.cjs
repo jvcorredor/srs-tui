@@ -1300,7 +1300,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "nanoid",\
-      "npm:3.3.12"\
+      "npm:3.3.16"\
     ],\
     [\
       "neotraverse",\
@@ -1400,7 +1400,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "postcss",\
-      "npm:8.5.14"\
+      "npm:8.5.25"\
     ],\
     [\
       "postcss-nested",\
@@ -2291,7 +2291,7 @@ const RAW_RUNTIME_STATE =
           ["hast-util-to-html", "npm:9.0.5"],\
           ["hast-util-to-text", "npm:4.0.2"],\
           ["hastscript", "npm:9.0.1"],\
-          ["postcss", "npm:8.5.14"],\
+          ["postcss", "npm:8.5.25"],\
           ["postcss-nested", "virtual:d8df53c9a005aa3457439ef634d311c6e61dae292f8c6815aa8b88b2da097e9a3e8b47b031f10bc4d1a5c16212f3a3d204401da74dffbf0d2b72c75b8cf59f7f#npm:6.2.0"],\
           ["unist-util-visit", "npm:5.1.0"],\
           ["unist-util-visit-parents", "npm:6.0.2"]\
@@ -5517,10 +5517,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["nanoid", [\
-      ["npm:3.3.12", {\
-        "packageLocation": "./.yarn/cache/nanoid-npm-3.3.12-41f8e0bb94-ba142b7b39.zip/node_modules/nanoid/",\
+      ["npm:3.3.16", {\
+        "packageLocation": "./.yarn/cache/nanoid-npm-3.3.16-dbca216f06-bbf2dcffe2.zip/node_modules/nanoid/",\
         "packageDependencies": [\
-          ["nanoid", "npm:3.3.12"]\
+          ["nanoid", "npm:3.3.16"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -5792,12 +5792,12 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["postcss", [\
-      ["npm:8.5.14", {\
-        "packageLocation": "./.yarn/cache/postcss-npm-8.5.14-1cf8d01c78-48138207cf.zip/node_modules/postcss/",\
+      ["npm:8.5.25", {\
+        "packageLocation": "./.yarn/cache/postcss-npm-8.5.25-0a9e708f51-0a12c1e74b.zip/node_modules/postcss/",\
         "packageDependencies": [\
-          ["nanoid", "npm:3.3.12"],\
+          ["nanoid", "npm:3.3.16"],\
           ["picocolors", "npm:1.1.1"],\
-          ["postcss", "npm:8.5.14"],\
+          ["postcss", "npm:8.5.25"],\
           ["source-map-js", "npm:1.2.1"]\
         ],\
         "linkType": "HARD"\
@@ -5815,7 +5815,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/__virtual__/postcss-nested-virtual-5812fa671a/0/cache/postcss-nested-npm-6.2.0-389c2a5f75-7f9c3f2d76.zip/node_modules/postcss-nested/",\
         "packageDependencies": [\
           ["@types/postcss", null],\
-          ["postcss", "npm:8.5.14"],\
+          ["postcss", "npm:8.5.25"],\
           ["postcss-nested", "virtual:d8df53c9a005aa3457439ef634d311c6e61dae292f8c6815aa8b88b2da097e9a3e8b47b031f10bc4d1a5c16212f3a3d204401da74dffbf0d2b72c75b8cf59f7f#npm:6.2.0"],\
           ["postcss-selector-parser", "npm:6.1.2"]\
         ],\
@@ -6878,7 +6878,7 @@ const RAW_RUNTIME_STATE =
           ["less", null],\
           ["lightningcss", null],\
           ["picomatch", "npm:4.0.4"],\
-          ["postcss", "npm:8.5.14"],\
+          ["postcss", "npm:8.5.25"],\
           ["rollup", "npm:4.60.4"],\
           ["sass", null],\
           ["sass-embedded", null],\
