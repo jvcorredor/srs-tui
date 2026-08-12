@@ -1300,7 +1300,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "nanoid",\
-      "npm:3.3.12"\
+      "npm:3.3.18"\
     ],\
     [\
       "neotraverse",\
@@ -5517,10 +5517,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["nanoid", [\
-      ["npm:3.3.12", {\
-        "packageLocation": "./.yarn/cache/nanoid-npm-3.3.12-41f8e0bb94-ba142b7b39.zip/node_modules/nanoid/",\
+      ["npm:3.3.18", {\
+        "packageLocation": "./.yarn/cache/nanoid-npm-3.3.18-3dd24ff2e6-b994b4e396.zip/node_modules/nanoid/",\
         "packageDependencies": [\
-          ["nanoid", "npm:3.3.12"]\
+          ["nanoid", "npm:3.3.18"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -5795,7 +5795,7 @@ const RAW_RUNTIME_STATE =
       ["npm:8.5.14", {\
         "packageLocation": "./.yarn/cache/postcss-npm-8.5.14-1cf8d01c78-48138207cf.zip/node_modules/postcss/",\
         "packageDependencies": [\
-          ["nanoid", "npm:3.3.12"],\
+          ["nanoid", "npm:3.3.18"],\
           ["picocolors", "npm:1.1.1"],\
           ["postcss", "npm:8.5.14"],\
           ["source-map-js", "npm:1.2.1"]\
