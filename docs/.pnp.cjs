@@ -1028,7 +1028,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "js-yaml",\
-      "npm:4.1.1"\
+      "npm:4.3.1"\
     ],\
     [\
       "jsonc-parser",\
@@ -1805,7 +1805,7 @@ const RAW_RUNTIME_STATE =
           ["github-slugger", "npm:2.0.0"],\
           ["hast-util-from-html", "npm:2.0.3"],\
           ["hast-util-to-text", "npm:4.0.2"],\
-          ["js-yaml", "npm:4.1.1"],\
+          ["js-yaml", "npm:4.3.1"],\
           ["mdast-util-definitions", "npm:6.0.0"],\
           ["rehype-raw", "npm:7.0.0"],\
           ["rehype-stringify", "npm:10.0.1"],\
@@ -1910,7 +1910,7 @@ const RAW_RUNTIME_STATE =
           ["hast-util-to-string", "npm:3.0.1"],\
           ["hastscript", "npm:9.0.1"],\
           ["i18next", "npm:23.16.8"],\
-          ["js-yaml", "npm:4.1.1"],\
+          ["js-yaml", "npm:4.3.1"],\
           ["klona", "npm:2.0.6"],\
           ["magic-string", "npm:0.30.21"],\
           ["mdast-util-directive", "npm:3.1.0"],\
@@ -3311,7 +3311,7 @@ const RAW_RUNTIME_STATE =
           ["github-slugger", "npm:2.0.0"],\
           ["html-escaper", "npm:3.0.3"],\
           ["http-cache-semantics", "npm:4.2.0"],\
-          ["js-yaml", "npm:4.1.1"],\
+          ["js-yaml", "npm:4.3.1"],\
           ["jsonc-parser", "npm:3.3.1"],\
           ["magic-string", "npm:0.30.21"],\
           ["magicast", "npm:0.5.3"],\
@@ -4617,11 +4617,11 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["js-yaml", [\
-      ["npm:4.1.1", {\
-        "packageLocation": "./.yarn/cache/js-yaml-npm-4.1.1-86ec786790-561c7d7088.zip/node_modules/js-yaml/",\
+      ["npm:4.3.1", {\
+        "packageLocation": "./.yarn/cache/js-yaml-npm-4.3.1-6383f7fb93-13c500ca32.zip/node_modules/js-yaml/",\
         "packageDependencies": [\
           ["argparse", "npm:2.0.1"],\
-          ["js-yaml", "npm:4.1.1"]\
+          ["js-yaml", "npm:4.3.1"]\
         ],\
         "linkType": "HARD"\
       }]\
